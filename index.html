@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excursão do Toty - Venda & Gestão de Passagens</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Courier Prime', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .seat {
+            transition: all 0.2s ease-in-out;
+        }
+        .seat:hover:not(.occupied) {
+            transform: scale(1.05);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Classes de Gradiente de Fundo do Cabeçalho */
+        .bg-gradient-blue { background: linear-gradient(to right, #075985, #0284c7, #4338ca); }
+        .bg-gradient-emerald { background: linear-gradient(to right, #065f46, #059669, #0d9488); }
+        .bg-gradient-purple { background: linear-gradient(to right, #581c87, #7e22ce, #6366f1); }
+        .bg-gradient-amber { background: linear-gradient(to right, #9a3412, #ea580c, #d97706); }
+        .bg-gradient-slate { background: linear-gradient(to right, #0f172a, #1e293b, #334155); }
+        .bg-gradient-rose { background: linear-gradient(to right, #881337, #e11d48, #c026d3); }
+
+        /* Regras de Impressão */
+        @media print {
+            .no-print, header, footer, main, section, .modal-backdrop {
+                display: none !important;
+            }
+            .print-only-full {
+                display: block !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            
+            body.printing-ticket #printTicketContainer {
+                display: block !important;
+            }
+            body.printing-ticket #printReportContainer {
+                display: none !important;
+            }
+
+            body.printing-report #printReportContainer {
+                display: block !important;
+            }
+            body.printing-report #printTicketContainer {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header id="mainAppHeader" class="bg-gradient-blue text-white shadow-lg sticky top-0 z-30 no-print transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center flex-wrap gap-4">
+            <div class="flex items-center space-x-3">
+                <!-- Foto de Capa / Logo na Capa Header (se disponível) -->
+                <div id="headerCoverLogoContainer" class="hidden">
+                    <img id="headerCoverLogoImg" src="" alt="Capa / Logo" class="h-12 w-12 object-cover rounded-xl border-2 border-white/30 shadow-md" onerror="this.parentElement.classList.add('hidden')" />
+                </div>
+                <!-- Ícone da Capa Header -->
+                <div id="headerIconBox" class="bg-white/10 p-2.5 rounded-xl backdrop-blur-md flex items-center justify-center">
+                    <i id="headerIconDisplay" class="fa-solid fa-bus text-2xl text-amber-300 font-bold"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tight leading-none">Excursão do Toty</h1>
+                    <!-- Destino da Excursão -->
+                    <div class="flex items-center gap-1.5 mt-1 text-xs text-amber-200 font-medium">
+                        <i class="fa-solid fa-location-dot text-amber-300 text-[11px]"></i>
+                        <span id="headerDestinationDisplay" class="font-bold underline decoration-amber-400/50 underline-offset-2">Lençóis Maranhenses - MA</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button id="btnOpenReferenceImg" class="bg-white/10 hover:bg-white/20 text-white text-sm px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-2 border border-white/20 backdrop-blur-sm">
+                    <i class="fa-solid fa-image"></i>
+                    <span class="hidden sm:inline">Planta do Ônibus</span>
+                </button>
+
+                <button id="btnAdminAccess" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm px-4 py-2 rounded-lg transition shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-slate-800"></i>
+                    <span id="adminBtnText">Painel ADM</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+
+        <!-- Banner Informativo ADM -->
+        <div id="adminModeBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-3 rounded-xl shadow-md flex justify-between items-center no-print">
+            <div class="flex items-center gap-2 font-semibold">
+                <i class="fa-solid fa-shield-halved text-lg"></i>
+                <span>Modo Administrativo Ativo</span>
+            </div>
+            <button id="btnLogoutAdmin" class="bg-slate-900 hover:bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg transition font-bold">
+                Sair do ADM
+            </button>
+        </div>
+
+        <!-- Dashboard de Métricas / Resumo -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Poltronas</p>
+                        <h3 id="statTotalSeats" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">46</h3>
+                    </div>
+                    <div class="bg-brand-50 text-brand-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-chair text-lg"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Vendidas / Ocupadas</p>
+                        <h3 id="statSoldSeats" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</h3>
+                    </div>
+                    <div class="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-user-check text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-slate-400 font-medium" id="statSoldPercentage">0% ocupado</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Disponíveis</p>
+                        <h3 id="statFreeSeats" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">46</h3>
+                    </div>
+                    <div class="bg-slate-100 text-slate-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-couch text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-slate-400 font-medium">Prontas p/ reserva</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Arrecadado</p>
+                        <h3 id="statTotalPaid" class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">R$ 0,00</h3>
+                    </div>
+                    <div class="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-wallet text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-slate-500 font-medium flex justify-between">
+                    <span>A receber:</span>
+                    <span id="statTotalPending" class="font-bold text-rose-500">R$ 0,00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEÇÃO: Configurações Avançadas ADM -->
+        <section id="adminSettingsSection" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-amber-300 bg-amber-50/40 no-print space-y-6">
+            <div class="flex items-center gap-2 border-b border-amber-200 pb-3">
+                <i class="fa-solid fa-sliders text-amber-600 text-xl"></i>
+                <h2 class="text-lg font-bold text-slate-800">Painel de Personalização & Configurações ADM</h2>
+            </div>
+            
+            <!-- BLOCOS DE CONFIGURAÇÃO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                
+                <!-- 1. Personalização de Cor da Capa -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-palette text-amber-600 mr-1"></i> Cor do Cabeçalho (Capa)
+                    </label>
+                    <select id="selectHeaderColor" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <option value="bg-gradient-blue">Azul Oceano (Padrão)</option>
+                        <option value="bg-gradient-emerald">Verde Esmeralda</option>
+                        <option value="bg-gradient-purple">Roxo / Violeta</option>
+                        <option value="bg-gradient-amber">Laranja / Âmbar</option>
+                        <option value="bg-gradient-slate">Grafite / Escuro</option>
+                        <option value="bg-gradient-rose">Rosa / Magenta</option>
+                    </select>
+                    <p class="text-[10px] text-slate-500">Aplica imediatamente o novo gradiente na barra superior.</p>
+                </div>
+
+                <!-- 2. Ícone da Capa -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-icons text-amber-600 mr-1"></i> Ícone do Cabeçalho
+                    </label>
+                    <select id="selectHeaderIcon" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <option value="fa-bus">Ônibus (fa-bus)</option>
+                        <option value="fa-sun">Praia / Sol (fa-sun)</option>
+                        <option value="fa-plane">Avião / Viagem (fa-plane)</option>
+                        <option value="fa-mountain">Montanha / Natureza (fa-mountain)</option>
+                        <option value="fa-music">Festa / Shows (fa-music)</option>
+                        <option value="fa-ticket">Ingresso / Ticket (fa-ticket)</option>
+                        <option value="fa-star">Estrela (fa-star)</option>
+                        <option value="fa-compass">Bússola (fa-compass)</option>
+                    </select>
+                </div>
+
+                <!-- 3. Foto de Capa / Logo do Bilhete -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-camera text-amber-600 mr-1"></i> Foto de Capa / Logo (URL)
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="url" id="inputCoverPhotoUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://exemplo.com/foto.jpg" />
+                        <button id="btnSaveCoverPhoto" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
+                    </div>
+                    <p class="text-[10px] text-slate-500">Exibida no topo da Capa e no Bilhete impresso.</p>
+                </div>
+
+                <!-- 4. Destino da Viagem -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-location-dot text-amber-600 mr-1"></i> Destino da Viagem
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="inputTripDestination" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Ex: Barreirinhas - MA" />
+                        <button id="btnSaveDestination" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
+                    </div>
+                </div>
+
+                <!-- 5. URL da Planta do Ônibus -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-map text-amber-600 mr-1"></i> Planta de Referência do Veículo
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="url" id="inputImgUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://..." />
+                        <button id="btnSaveImgUrl" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shrink-0">Salvar</button>
+                    </div>
+                </div>
+
+                <!-- 6. Total de Poltronas -->
+                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                    <label class="block text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-couch text-amber-600 mr-1"></i> Qtd Total de Poltronas
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="number" id="inputTotalSeats" min="10" max="100" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Ex: 46" />
+                        <button id="btnSaveTotalSeats" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shrink-0">Atualizar</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SEÇÃO: Mapa do Ônibus Vertical Fixado -->
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 no-print">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-bus text-brand-600"></i>
+                        Mapa de Poltronas Interativo (Vertical)
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Clique em uma poltrona livre para reservar ou em uma ocupada para detalhes/imprimir passagem.</p>
+                </div>
+                <!-- Legendas -->
+                <div class="flex items-center gap-4 text-xs font-medium bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 self-start md:self-auto">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 bg-emerald-500 border border-emerald-600 rounded-md inline-block"></span>
+                        <span>Livre</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 bg-rose-500 border border-rose-600 rounded-md inline-block"></span>
+                        <span>Confirmada</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 bg-amber-400 border border-amber-500 rounded-md inline-block"></span>
+                        <span>Pendente</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Container Vertical sem rolagem lateral -->
+            <div class="bg-slate-100 rounded-2xl p-4 sm:p-6 border border-slate-300/80 flex justify-center">
+                <div class="w-full max-w-sm bg-white rounded-3xl p-5 border-2 border-slate-300 shadow-inner relative flex flex-col">
+                    
+                    <!-- Frente do Ônibus / Volante (Topo) -->
+                    <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-dashed border-slate-300">
+                        <div class="flex items-center gap-2 bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold tracking-wider uppercase">
+                            <i class="fa-solid fa-steering-wheel text-amber-400 text-sm"></i>
+                            Frente / Motorista
+                        </div>
+                        <div class="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                            Porta <i class="fa-solid fa-door-open text-slate-500"></i>
+                        </div>
+                    </div>
+
+                    <!-- Layout das Poltronas GRID Vertical (4 colunas fixas: 2 | Corredor | 2) -->
+                    <div id="busLayoutGrid" class="grid grid-cols-4 gap-y-3 gap-x-2 relative">
+                        <!-- Poltronas inseridas via JS -->
+                    </div>
+
+                    <!-- Traseira do Ônibus (Base) -->
+                    <div class="mt-6 pt-4 border-t-2 border-dashed border-slate-300 text-center text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                        Traseira do Veículo
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SEÇÃO: Tabela e Relatório de Passageiros -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-brand-600"></i>
+                        Lista Oficial de Passageiros
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Busque passageiros, gerencie vendas ou imprima recibos individuais e o relatório total.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="relative w-full sm:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="searchInput" placeholder="Buscar por nome ou poltrona..." class="w-full text-xs pl-8 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    </div>
+                    <button id="btnPrintReport" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3.5 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Relatório Geral</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabela de Passageiros -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                        <tr>
+                            <th class="py-3.5 px-4 text-center">Nº Poltrona</th>
+                            <th class="py-3.5 px-4">Nome do Passageiro</th>
+                            <th class="py-3.5 px-4 text-right">Pago (R$)</th>
+                            <th class="py-3.5 px-4 text-right">Faltante (R$)</th>
+                            <th class="py-3.5 px-4 text-center">Data Pagam.</th>
+                            <th class="py-3.5 px-4 text-center">Status</th>
+                            <th class="py-3.5 px-4 text-center no-print">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="passengersTableBody" class="divide-y divide-slate-200">
+                        <!-- Registros inseridos via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyTableMessage" class="hidden p-8 text-center text-slate-400">
+                <i class="fa-solid fa-user-slash text-3xl mb-2"></i>
+                <p class="text-sm">Nenhuma poltrona vendida até o momento.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print mt-auto">
+        Excursão do Toty &copy; Todos os direitos reservados.
+    </footer>
+
+    <!-- MODAL: Imagem de Referência do Ônibus -->
+    <div id="modalRefImage" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="p-4 bg-slate-800 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-map-location-dot text-amber-400"></i>
+                    Planta de Referência do Ônibus
+                </h3>
+                <button id="btnCloseRefImg" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-auto flex-1 flex justify-center bg-slate-100">
+                <img id="imgRefDisplay" src="https://vsrc.com.br/wp-content/uploads/2018/07/1420.png" alt="Mapa de Poltronas" class="max-w-full h-auto object-contain rounded-lg shadow-sm border border-slate-200" onerror="this.onerror=null; this.src='https://placehold.co/800x400/e2e8f0/475569?text=Imagem+da+Planta+Indisponivel';" />
+            </div>
+            <div class="p-3 bg-slate-50 text-right border-t border-slate-200">
+                <button id="btnCloseRefImg2" class="bg-slate-700 hover:bg-slate-800 text-white text-xs px-4 py-2 rounded-lg font-medium transition">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Autenticação de ADM -->
+    <div id="modalAdminAuth" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-lock text-xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Acesso Restrito - ADM</h3>
+                <p class="text-xs text-slate-500 mt-1">Insira a senha do administrador para continuar.</p>
+            </div>
+            <div>
+                <input type="password" id="inputAdminPassword" class="w-full text-center text-lg tracking-widest px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="******" />
+                <p id="adminAuthError" class="hidden text-xs text-rose-500 text-center font-medium mt-1.5">Senha incorreta! Tente novamente.</p>
+            </div>
+            <div class="flex gap-2">
+                <button id="btnCancelAdminAuth" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition">Cancelar</button>
+                <button id="btnConfirmAdminAuth" class="w-1/2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded-xl text-xs transition">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Form / Detalhes da Poltrona -->
+    <div id="modalSeatForm" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="p-4 bg-brand-700 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-ticket text-amber-300"></i>
+                    Poltrona <span id="modalSeatNumTitle" class="text-amber-300 font-black text-lg">00</span>
+                </h3>
+                <button id="btnCloseSeatModal" class="text-brand-200 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="seatForm" class="p-6 space-y-4">
+                <input type="hidden" id="formSeatNumber" />
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Passageiro *</label>
+                    <input type="text" id="formPassengerName" required class="w-full text-sm border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="Ex: João da Silva" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Pago (R$)</label>
+                        <input type="number" step="0.01" min="0" id="formAmountPaid" class="w-full text-sm border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="0.00" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Faltante (R$)</label>
+                        <input type="number" step="0.01" min="0" id="formAmountPending" class="w-full text-sm border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="0.00" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Data do Pagamento</label>
+                        <input type="date" id="formPaymentDate" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status da Passagem</label>
+                        <select id="formStatus" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                            <option value="Confirmado">Confirmado (Pago total)</option>
+                            <option value="Pendente">Pendente (Pago parcial/Sinal)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Botão Adicional de Imprimir Passagem Direto do Modal -->
+                <div id="modalPrintContainer" class="hidden pt-1">
+                    <button type="button" id="btnModalPrintTicket" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs py-2.5 rounded-xl border border-amber-500 transition flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-receipt text-sm"></i>
+                        <span>Imprimir Passagem Individual</span>
+                    </button>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+                    <button type="button" id="btnDeleteSeatReservation" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs px-3.5 py-2.5 rounded-xl border border-rose-200 transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Desmarcar
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" id="btnCancelSeatModal" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-4 py-2.5 rounded-xl transition">Cancelar</button>
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition">Salvar Venda</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Custom Alerta/Notificação -->
+    <div id="modalToast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl z-50 hidden flex items-center gap-2 border border-slate-700">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMsg">Mensagem enviada</span>
+    </div>
+
+    <!-- ==================== ÁREAS EXCLUSIVAS DE IMPRESSÃO (PRINT-ONLY) ==================== -->
+    
+    <!-- 1. COMPROVANTE / PASSAGEM INDIVIDUAL -->
+    <div id="printTicketContainer" class="hidden print-only-full font-mono max-w-sm mx-auto p-4 border border-black text-black">
+        <div class="text-center font-bold text-lg mb-1 uppercase tracking-wider">
+            ==== Excursão do toty ====
+        </div>
+        
+        <!-- FOTO DE CAPA NO TOPO DO BILHETE (QUANDO CADASTRADA) -->
+        <div id="ptCoverPhotoContainer" class="hidden my-2 text-center">
+            <img id="ptCoverPhotoImg" src="" alt="Capa da Excursão" class="max-h-28 max-w-full mx-auto object-contain border border-black rounded p-0.5" />
+        </div>
+
+        <div class="text-center text-sm mb-3">
+            Seja bem vindo a excursão do toty!
+        </div>
+        <div class="border-t border-b border-dashed border-black py-2 my-2 space-y-1 text-sm">
+            <div><span class="font-bold">Destino:</span> <span id="ptDestination"></span></div>
+            <div><span class="font-bold">Nome:</span> <span id="ptPassengerName"></span></div>
+            <div><span class="font-bold">Poltrona:</span> <span id="ptSeatNum" class="font-bold text-base"></span></div>
+        </div>
+        <div class="space-y-1 text-xs my-2">
+            <div><span class="font-bold">Valor Pago:</span> <span id="ptPaid"></span></div>
+            <div><span class="font-bold">Valor Faltante:</span> <span id="ptPending"></span></div>
+            <div><span class="font-bold">Data Pagam.:</span> <span id="ptDate"></span></div>
+            <div><span class="font-bold">Status:</span> <span id="ptStatus"></span></div>
+        </div>
+        <div class="border-t border-dashed border-black pt-3 mt-3 text-center text-[10px] space-y-1">
+            <p>Obrigado por viajar conosco!</p>
+            <p>Guarde este comprovante para o embarque.</p>
+            <p id="ptEmitDate" class="text-[9px] mt-2"></p>
+        </div>
+    </div>
+
+    <!-- 2. RELATÓRIO GERAL COMPLETO -->
+    <div id="printReportContainer" class="hidden print-only-full p-4 text-black">
+        <div class="border-b-2 border-black pb-3 mb-4 flex justify-between items-end">
+            <div>
+                <h1 class="text-2xl font-extrabold uppercase">Excursão do Toty</h1>
+                <p class="text-sm font-semibold">Relatório Oficial de Passageiros</p>
+                <p class="text-xs">Destino: <span id="prDestination" class="font-bold"></span></p>
+            </div>
+            <div class="text-right text-xs">
+                <p>Data de emissão: <span id="printReportDate"></span></p>
+            </div>
+        </div>
+
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b-2 border-black bg-gray-100">
+                    <th class="py-2 px-2 text-center">Poltrona</th>
+                    <th class="py-2 px-2">Passageiro</th>
+                    <th class="py-2 px-2 text-right">Pago (R$)</th>
+                    <th class="py-2 px-2 text-right">Faltante (R$)</th>
+                    <th class="py-2 px-2 text-center">Data</th>
+                    <th class="py-2 px-2 text-center">Status</th>
+                </tr>
+            </thead>
+            <tbody id="printReportTableBody" class="divide-y divide-gray-300">
+                <!-- Inserido via JS -->
+            </tbody>
+        </table>
+
+        <div class="mt-6 pt-4 border-t border-black text-xs flex justify-between font-bold">
+            <span id="prTotalSold">Vendidas: 0</span>
+            <span id="prTotalPaid">Total Arrecadado: R$ 0,00</span>
+            <span id="prTotalPending">Total Pendente: R$ 0,00</span>
+        </div>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        const ADMIN_PASSWORD = "040685";
+        const DEFAULT_SEATS_COUNT = 46;
+        const DEFAULT_IMG_URL = "https://vsrc.com.br/wp-content/uploads/2018/07/1420.png";
+        const DEFAULT_DESTINATION = "Lençóis Maranhenses - MA";
+
+        let state = {
+            isAdmin: false,
+            destination: DEFAULT_DESTINATION,
+            headerColor: 'bg-gradient-blue',
+            headerIcon: 'fa-bus',
+            coverPhotoUrl: '',
+            totalSeats: DEFAULT_SEATS_COUNT,
+            referenceImgUrl: DEFAULT_IMG_URL,
+            seatsData: {}
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalStorageData();
+            renderStats();
+            renderBusGrid();
+            renderTable();
+            setupEventListeners();
+        });
+
+        function loadLocalStorageData() {
+            const savedDest = localStorage.getItem('toty_destination');
+            if (savedDest) state.destination = savedDest;
+
+            const savedColor = localStorage.getItem('toty_header_color');
+            if (savedColor) state.headerColor = savedColor;
+
+            const savedIcon = localStorage.getItem('toty_header_icon');
+            if (savedIcon) state.headerIcon = savedIcon;
+
+            const savedCover = localStorage.getItem('toty_cover_photo');
+            if (savedCover) state.coverPhotoUrl = savedCover;
+
+            const savedImg = localStorage.getItem('toty_img_url');
+            if (savedImg) state.referenceImgUrl = savedImg;
+
+            const savedSeatsCount = localStorage.getItem('toty_total_seats');
+            if (savedSeatsCount) state.totalSeats = parseInt(savedSeatsCount, 10);
+
+            const savedSeatsData = localStorage.getItem('toty_seats_data');
+            if (savedSeatsData) {
+                try {
+                    state.seatsData = JSON.parse(savedSeatsData);
+                } catch (e) {
+                    console.error("Erro ao carregar localStorage:", e);
+                }
+            }
+
+            // Atualiza Interface e Capa
+            applyHeaderCustomizations();
+
+            document.getElementById('headerDestinationDisplay').textContent = state.destination;
+            document.getElementById('inputTripDestination').value = state.destination;
+            document.getElementById('selectHeaderColor').value = state.headerColor;
+            document.getElementById('selectHeaderIcon').value = state.headerIcon;
+            document.getElementById('inputCoverPhotoUrl').value = state.coverPhotoUrl;
+            document.getElementById('inputImgUrl').value = state.referenceImgUrl;
+            document.getElementById('imgRefDisplay').src = state.referenceImgUrl;
+            document.getElementById('inputTotalSeats').value = state.totalSeats;
+        }
+
+        function saveData() {
+            localStorage.setItem('toty_destination', state.destination);
+            localStorage.setItem('toty_header_color', state.headerColor);
+            localStorage.setItem('toty_header_icon', state.headerIcon);
+            localStorage.setItem('toty_cover_photo', state.coverPhotoUrl);
+            localStorage.setItem('toty_img_url', state.referenceImgUrl);
+            localStorage.setItem('toty_total_seats', state.totalSeats.toString());
+            localStorage.setItem('toty_seats_data', JSON.stringify(state.seatsData));
+        }
+
+        function applyHeaderCustomizations() {
+            const header = document.getElementById('mainAppHeader');
+            header.className = `${state.headerColor} text-white shadow-lg sticky top-0 z-30 no-print transition-all duration-300`;
+
+            const iconEl = document.getElementById('headerIconDisplay');
+            iconEl.className = `fa-solid ${state.headerIcon} text-2xl text-amber-300 font-bold`;
+
+            const logoContainer = document.getElementById('headerCoverLogoContainer');
+            const logoImg = document.getElementById('headerCoverLogoImg');
+
+            if (state.coverPhotoUrl && state.coverPhotoUrl.trim() !== '') {
+                logoImg.src = state.coverPhotoUrl;
+                logoContainer.classList.remove('hidden');
+            } else {
+                logoContainer.classList.add('hidden');
+            }
+        }
+
+        function renderStats() {
+            const soldCount = Object.keys(state.seatsData).length;
+            const freeCount = Math.max(0, state.totalSeats - soldCount);
+            const percentage = Math.round((soldCount / state.totalSeats) * 100) || 0;
+
+            let totalPaid = 0;
+            let totalPending = 0;
+
+            Object.values(state.seatsData).forEach(item => {
+                totalPaid += parseFloat(item.paid || 0);
+                totalPending += parseFloat(item.pending || 0);
+            });
+
+            document.getElementById('statTotalSeats').textContent = state.totalSeats;
+            document.getElementById('statSoldSeats').textContent = soldCount;
+            document.getElementById('statFreeSeats').textContent = freeCount;
+            document.getElementById('statSoldPercentage').textContent = `${percentage}% de ocupação`;
+            document.getElementById('statTotalPaid').textContent = formatCurrency(totalPaid);
+            document.getElementById('statTotalPending').textContent = formatCurrency(totalPending);
+        }
+
+        // RENDERIZAÇÃO DA GRADE VERTICAL DO ÔNIBUS
+        function renderBusGrid() {
+            const grid = document.getElementById('busLayoutGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= state.totalSeats; i++) {
+                const seatNumStr = i.toString();
+                const isOccupied = !!state.seatsData[seatNumStr];
+                const seatInfo = state.seatsData[seatNumStr];
+
+                const isRightSide = (i % 4 === 3);
+
+                const seatBtn = document.createElement('button');
+                seatBtn.type = 'button';
+                
+                let bgClass = "bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-emerald-200";
+
+                if (isOccupied) {
+                    if (seatInfo.status === 'Pendente') {
+                        bgClass = "occupied bg-amber-400 hover:bg-amber-500 border-amber-600 text-slate-900 shadow-amber-200";
+                    } else {
+                        bgClass = "occupied bg-rose-500 hover:bg-rose-600 border-rose-700 text-white shadow-rose-200";
+                    }
+                }
+
+                seatBtn.className = `seat relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-b-4 font-bold transition shadow-sm ${bgClass} ${isRightSide ? 'ml-4' : ''}`;
+                
+                seatBtn.innerHTML = `
+                    <span class="text-[9px] opacity-75 uppercase tracking-tighter leading-none">Poltrona</span>
+                    <span class="text-sm sm:text-base font-black leading-tight mt-0.5">${i < 10 ? '0' + i : i}</span>
+                    ${isOccupied ? `<span class="text-[9px] font-medium truncate w-full max-w-[50px] text-center mt-1 bg-black/20 px-1 rounded">${seatInfo.name.split(' ')[0]}</span>` : ''}
+                `;
+
+                seatBtn.addEventListener('click', () => openSeatModal(i));
+                grid.appendChild(seatBtn);
+            }
+        }
+
+        function renderTable(searchTerm = '') {
+            const tbody = document.getElementById('passengersTableBody');
+            const emptyMsg = document.getElementById('emptyTableMessage');
+            tbody.innerHTML = '';
+
+            const keys = Object.keys(state.seatsData).sort((a, b) => parseInt(a) - parseInt(b));
+            let count = 0;
+
+            keys.forEach(seatNum => {
+                const passenger = state.seatsData[seatNum];
+                
+                if (searchTerm) {
+                    const term = searchTerm.toLowerCase();
+                    const matchName = passenger.name.toLowerCase().includes(term);
+                    const matchSeat = seatNum.toString().includes(term);
+                    if (!matchName && !matchSeat) return;
+                }
+
+                count++;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+
+                const isPendente = passenger.status === 'Pendente';
+                const statusBadge = isPendente 
+                    ? `<span class="bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full text-[11px] font-semibold">Pendente</span>`
+                    : `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-semibold">Confirmado</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-slate-800">
+                        <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                            ${seatNum < 10 ? '0' + seatNum : seatNum}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(passenger.name)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatCurrency(passenger.paid)}</td>
+                    <td class="py-3 px-4 text-right font-semibold ${passenger.pending > 0 ? 'text-rose-500' : 'text-slate-400'}">${formatCurrency(passenger.pending)}</td>
+                    <td class="py-3 px-4 text-center text-slate-600">${formatDate(passenger.date)}</td>
+                    <td class="py-3 px-4 text-center">${statusBadge}</td>
+                    <td class="py-3 px-4 text-center no-print">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="printSingleTicket(${seatNum})" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Imprimir Passagem Individual">
+                                <i class="fa-solid fa-receipt"></i>
+                            </button>
+                            <button onclick="openSeatModal(${seatNum})" class="p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Editar Passagem">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="deleteSeat(${seatNum})" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Cancelar/Desmarcar">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (count === 0) {
+                emptyMsg.classList.remove('hidden');
+            } else {
+                emptyMsg.classList.add('hidden');
+            }
+        }
+
+        function setupEventListeners() {
+            // Modais
+            document.getElementById('btnOpenReferenceImg').addEventListener('click', () => {
+                document.getElementById('modalRefImage').classList.remove('hidden');
+            });
+            document.getElementById('btnCloseRefImg').addEventListener('click', () => {
+                document.getElementById('modalRefImage').classList.add('hidden');
+            });
+            document.getElementById('btnCloseRefImg2').addEventListener('click', () => {
+                document.getElementById('modalRefImage').classList.add('hidden');
+            });
+
+            // Autenticação ADM
+            document.getElementById('btnAdminAccess').addEventListener('click', () => {
+                if (state.isAdmin) {
+                    const configSec = document.getElementById('adminSettingsSection');
+                    configSec.classList.toggle('hidden');
+                } else {
+                    document.getElementById('inputAdminPassword').value = '';
+                    document.getElementById('adminAuthError').classList.add('hidden');
+                    document.getElementById('modalAdminAuth').classList.remove('hidden');
+                    document.getElementById('inputAdminPassword').focus();
+                }
+            });
+
+            document.getElementById('btnCancelAdminAuth').addEventListener('click', () => {
+                document.getElementById('modalAdminAuth').classList.add('hidden');
+            });
+
+            document.getElementById('btnConfirmAdminAuth').addEventListener('click', handleAdminAuth);
+            document.getElementById('inputAdminPassword').addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') handleAdminAuth();
+            });
+
+            document.getElementById('btnLogoutAdmin').addEventListener('click', logoutAdmin);
+
+            // Ações de Configuração Visual / Capa ADM
+            document.getElementById('selectHeaderColor').addEventListener('change', (e) => {
+                state.headerColor = e.target.value;
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Cor do cabeçalho alterada!");
+            });
+
+            document.getElementById('selectHeaderIcon').addEventListener('change', (e) => {
+                state.headerIcon = e.target.value;
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Ícone alterado!");
+            });
+
+            document.getElementById('btnSaveCoverPhoto').addEventListener('click', () => {
+                const url = document.getElementById('inputCoverPhotoUrl').value.trim();
+                state.coverPhotoUrl = url;
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Foto de Capa/Logo atualizada!");
+            });
+
+            document.getElementById('btnSaveDestination').addEventListener('click', () => {
+                const dest = document.getElementById('inputTripDestination').value.trim();
+                if (!dest) {
+                    showToast("Por favor, informe um destino válido.", "error");
+                    return;
+                }
+                state.destination = dest;
+                document.getElementById('headerDestinationDisplay').textContent = dest;
+                saveData();
+                showToast("Destino da viagem atualizado!");
+            });
+
+            document.getElementById('btnSaveImgUrl').addEventListener('click', () => {
+                const url = document.getElementById('inputImgUrl').value.trim();
+                if (!url) return;
+                state.referenceImgUrl = url;
+                document.getElementById('imgRefDisplay').src = url;
+                saveData();
+                showToast("URL da planta de referência atualizada!");
+            });
+
+            document.getElementById('btnSaveTotalSeats').addEventListener('click', () => {
+                const total = parseInt(document.getElementById('inputTotalSeats').value, 10);
+                if (isNaN(total) || total < 1) {
+                    showToast("Por favor, informe um número válido de poltronas.", "error");
+                    return;
+                }
+                state.totalSeats = total;
+                saveData();
+                renderStats();
+                renderBusGrid();
+                showToast(`Quantidade de poltronas alterada para ${total}!`);
+            });
+
+            // Form da Poltrona
+            document.getElementById('btnCloseSeatModal').addEventListener('click', closeSeatModal);
+            document.getElementById('btnCancelSeatModal').addEventListener('click', closeSeatModal);
+            document.getElementById('seatForm').addEventListener('submit', handleSaveSeat);
+            document.getElementById('btnDeleteSeatReservation').addEventListener('click', () => {
+                const num = document.getElementById('formSeatNumber').value;
+                deleteSeat(num);
+                closeSeatModal();
+            });
+
+            document.getElementById('btnModalPrintTicket').addEventListener('click', () => {
+                const num = document.getElementById('formSeatNumber').value;
+                printSingleTicket(num);
+            });
+
+            // Pesquisa
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                renderTable(e.target.value);
+            });
+
+            // Impressão Geral
+            document.getElementById('btnPrintReport').addEventListener('click', printFullReport);
+        }
+
+        function handleAdminAuth() {
+            const pwd = document.getElementById('inputAdminPassword').value;
+            if (pwd === ADMIN_PASSWORD) {
+                state.isAdmin = true;
+                document.getElementById('modalAdminAuth').classList.add('hidden');
+                document.getElementById('adminModeBanner').classList.remove('hidden');
+                document.getElementById('adminSettingsSection').classList.remove('hidden');
+                document.getElementById('adminBtnText').textContent = 'Painel ADM (Ativo)';
+                showToast("Acesso administrativo liberado!");
+            } else {
+                document.getElementById('adminAuthError').classList.remove('hidden');
+            }
+        }
+
+        function logoutAdmin() {
+            state.isAdmin = false;
+            document.getElementById('adminModeBanner').classList.add('hidden');
+            document.getElementById('adminSettingsSection').classList.add('hidden');
+            document.getElementById('adminBtnText').textContent = 'Painel ADM';
+            showToast("Você saiu do modo ADM.");
+        }
+
+        function openSeatModal(seatNumber) {
+            const modal = document.getElementById('modalSeatForm');
+            const data = state.seatsData[seatNumber.toString()];
+
+            document.getElementById('formSeatNumber').value = seatNumber;
+            document.getElementById('modalSeatNumTitle').textContent = seatNumber < 10 ? '0' + seatNumber : seatNumber;
+
+            const btnDelete = document.getElementById('btnDeleteSeatReservation');
+            const printContainer = document.getElementById('modalPrintContainer');
+
+            if (data) {
+                document.getElementById('formPassengerName').value = data.name || '';
+                document.getElementById('formAmountPaid').value = data.paid !== undefined ? data.paid : '';
+                document.getElementById('formAmountPending').value = data.pending !== undefined ? data.pending : '';
+                document.getElementById('formPaymentDate').value = data.date || '';
+                document.getElementById('formStatus').value = data.status || 'Confirmado';
+                btnDelete.classList.remove('hidden');
+                printContainer.classList.remove('hidden');
+            } else {
+                document.getElementById('formPassengerName').value = '';
+                document.getElementById('formAmountPaid').value = '';
+                document.getElementById('formAmountPending').value = '';
+                document.getElementById('formPaymentDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('formStatus').value = 'Confirmado';
+                btnDelete.classList.add('hidden');
+                printContainer.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            document.getElementById('formPassengerName').focus();
+        }
+
+        function closeSeatModal() {
+            document.getElementById('modalSeatForm').classList.add('hidden');
+        }
+
+        function handleSaveSeat(e) {
+            e.preventDefault();
+            const seatNum = document.getElementById('formSeatNumber').value;
+            const name = document.getElementById('formPassengerName').value.trim();
+            const paid = parseFloat(document.getElementById('formAmountPaid').value) || 0;
+            const pending = parseFloat(document.getElementById('formAmountPending').value) || 0;
+            const date = document.getElementById('formPaymentDate').value;
+            const status = document.getElementById('formStatus').value;
+
+            if (!name) {
+                showToast("Insira o nome do passageiro.", "error");
+                return;
+            }
+
+            state.seatsData[seatNum.toString()] = {
+                name: name,
+                paid: paid,
+                pending: pending,
+                date: date,
+                status: status
+            };
+
+            saveData();
+            renderStats();
+            renderBusGrid();
+            renderTable();
+            closeSeatModal();
+            showToast(`Poltrona ${seatNum} atualizada com sucesso!`);
+        }
+
+        function deleteSeat(seatNum) {
+            const seatStr = seatNum.toString();
+            if (state.seatsData[seatStr]) {
+                const passName = state.seatsData[seatStr].name;
+                delete state.seatsData[seatStr];
+                saveData();
+                renderStats();
+                renderBusGrid();
+                renderTable();
+                showToast(`Reserva da poltrona ${seatNum} (${passName}) foi removida.`);
+            }
+        }
+
+        // ================= FUNÇÕES DE IMPRESSÃO =================
+
+        // 1. Imprimir Comprovante / Passagem Individual com Foto de Capa no Topo
+        function printSingleTicket(seatNum) {
+            const passenger = state.seatsData[seatNum.toString()];
+            if (!passenger) {
+                showToast("Poltrona sem reserva!", "error");
+                return;
+            }
+
+            // Foto de Capa no topo do Ticket
+            const ptCoverContainer = document.getElementById('ptCoverPhotoContainer');
+            const ptCoverImg = document.getElementById('ptCoverPhotoImg');
+
+            if (state.coverPhotoUrl && state.coverPhotoUrl.trim() !== '') {
+                ptCoverImg.src = state.coverPhotoUrl;
+                ptCoverContainer.classList.remove('hidden');
+            } else {
+                ptCoverContainer.classList.add('hidden');
+            }
+
+            // Preenche dados da passagem
+            document.getElementById('ptDestination').textContent = state.destination || 'Não informado';
+            document.getElementById('ptPassengerName').textContent = passenger.name;
+            document.getElementById('ptSeatNum').textContent = seatNum < 10 ? '0' + seatNum : seatNum;
+            document.getElementById('ptPaid').textContent = formatCurrency(passenger.paid);
+            document.getElementById('ptPending').textContent = formatCurrency(passenger.pending);
+            document.getElementById('ptDate').textContent = formatDate(passenger.date);
+            document.getElementById('ptStatus').textContent = passenger.status;
+            document.getElementById('ptEmitDate').textContent = 'Emitido em: ' + new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR');
+
+            // Ajusta classes para impressão
+            document.body.classList.remove('printing-report');
+            document.body.classList.add('printing-ticket');
+
+            window.print();
+        }
+
+        // 2. Imprimir Relatório Geral
+        function printFullReport() {
+            document.getElementById('prDestination').textContent = state.destination || 'Não informado';
+            document.getElementById('printReportDate').textContent = new Date().toLocaleDateString('pt-BR') + ' às ' + new Date().toLocaleTimeString('pt-BR');
+
+            const tbody = document.getElementById('printReportTableBody');
+            tbody.innerHTML = '';
+
+            const keys = Object.keys(state.seatsData).sort((a, b) => parseInt(a) - parseInt(b));
+            let totalPaid = 0;
+            let totalPending = 0;
+
+            keys.forEach(seatNum => {
+                const p = state.seatsData[seatNum];
+                totalPaid += parseFloat(p.paid || 0);
+                totalPending += parseFloat(p.pending || 0);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-1.5 px-2 text-center font-bold">${seatNum < 10 ? '0' + seatNum : seatNum}</td>
+                    <td class="py-1.5 px-2">${escapeHtml(p.name)}</td>
+                    <td class="py-1.5 px-2 text-right">${formatCurrency(p.paid)}</td>
+                    <td class="py-1.5 px-2 text-right">${formatCurrency(p.pending)}</td>
+                    <td class="py-1.5 px-2 text-center">${formatDate(p.date)}</td>
+                    <td class="py-1.5 px-2 text-center font-semibold">${p.status}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('prTotalSold').textContent = `Total de Poltronas Vendidas: ${keys.length} / ${state.totalSeats}`;
+            document.getElementById('prTotalPaid').textContent = `Total Arrecadado: ${formatCurrency(totalPaid)}`;
+            document.getElementById('prTotalPending').textContent = `Total a Receber: ${formatCurrency(totalPending)}`;
+
+            document.body.classList.remove('printing-ticket');
+            document.body.classList.add('printing-report');
+
+            window.print();
+        }
+
+        // Auxiliary Formatters
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return dateStr;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('modalToast');
+            const msgEl = document.getElementById('toastMsg');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+
+            if (type === "error") {
+                iconEl.className = "fa-solid fa-circle-exclamation text-rose-400 text-base";
+            } else {
+                iconEl.className = "fa-solid fa-circle-check text-emerald-400 text-base";
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
