@@ -33,30 +33,14 @@
         }
     </script>
     <style>
-        .seat {
-            transition: all 0.2s ease-in-out;
-        }
-        .seat:hover:not(.occupied) {
-            transform: scale(1.05);
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        .seat { transition: all 0.2s ease-in-out; }
+        .seat:hover:not(.occupied):not(.empty-slot) { transform: scale(1.04); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* Classes de Gradiente de Fundo do Cabeçalho */
+        /* Gradientes do Cabeçalho */
         .bg-gradient-blue { background: linear-gradient(to right, #075985, #0284c7, #4338ca); }
         .bg-gradient-emerald { background: linear-gradient(to right, #065f46, #059669, #0d9488); }
         .bg-gradient-purple { background: linear-gradient(to right, #581c87, #7e22ce, #6366f1); }
@@ -64,34 +48,16 @@
         .bg-gradient-slate { background: linear-gradient(to right, #0f172a, #1e293b, #334155); }
         .bg-gradient-rose { background: linear-gradient(to right, #881337, #e11d48, #c026d3); }
 
-        /* Regras de Impressão */
         @media print {
-            .no-print, header, footer, main, section, .modal-backdrop {
-                display: none !important;
-            }
-            .print-only-full {
-                display: block !important;
-            }
-            body {
-                background: white !important;
-                color: black !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-            
-            body.printing-ticket #printTicketContainer {
-                display: block !important;
-            }
-            body.printing-ticket #printReportContainer {
-                display: none !important;
-            }
-
-            body.printing-report #printReportContainer {
-                display: block !important;
-            }
-            body.printing-report #printTicketContainer {
-                display: none !important;
-            }
+            .no-print, header, footer, main, section, .modal-backdrop { display: none !important; }
+            .print-only-full { display: block !important; }
+            body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; }
+            body.printing-ticket #printTicketContainer { display: block !important; }
+            body.printing-ticket #printReportContainer, body.printing-ticket #printNamedMapContainer { display: none !important; }
+            body.printing-report #printReportContainer { display: block !important; }
+            body.printing-report #printTicketContainer, body.printing-report #printNamedMapContainer { display: none !important; }
+            body.printing-map #printNamedMapContainer { display: block !important; }
+            body.printing-map #printTicketContainer, body.printing-map #printReportContainer { display: none !important; }
         }
     </style>
 </head>
@@ -101,17 +67,14 @@
     <header id="mainAppHeader" class="bg-gradient-blue text-white shadow-lg sticky top-0 z-30 no-print transition-all duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center flex-wrap gap-4">
             <div class="flex items-center space-x-3">
-                <!-- Foto de Capa / Logo na Capa Header (se disponível) -->
                 <div id="headerCoverLogoContainer" class="hidden">
-                    <img id="headerCoverLogoImg" src="" alt="Capa / Logo" class="h-12 w-12 object-cover rounded-xl border-2 border-white/30 shadow-md" onerror="this.parentElement.classList.add('hidden')" />
+                    <img id="headerCoverLogoImg" src="" alt="Logo Excursão" class="h-12 w-12 object-cover rounded-xl border-2 border-white/40 shadow-md bg-white" onerror="handleLogoError()" />
                 </div>
-                <!-- Ícone da Capa Header -->
                 <div id="headerIconBox" class="bg-white/10 p-2.5 rounded-xl backdrop-blur-md flex items-center justify-center">
                     <i id="headerIconDisplay" class="fa-solid fa-bus text-2xl text-amber-300 font-bold"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-black tracking-tight leading-none">Excursão do Toty</h1>
-                    <!-- Destino da Excursão -->
+                    <h1 id="headerTitleDisplay" class="text-2xl font-black tracking-tight leading-none">Excursão do Toty</h1>
                     <div class="flex items-center gap-1.5 mt-1 text-xs text-amber-200 font-medium">
                         <i class="fa-solid fa-location-dot text-amber-300 text-[11px]"></i>
                         <span id="headerDestinationDisplay" class="font-bold underline decoration-amber-400/50 underline-offset-2">Lençóis Maranhenses - MA</span>
@@ -119,13 +82,13 @@
                 </div>
             </div>
             
-            <div class="flex items-center gap-3">
-                <button id="btnOpenReferenceImg" class="bg-white/10 hover:bg-white/20 text-white text-sm px-3.5 py-2 rounded-lg font-medium transition flex items-center gap-2 border border-white/20 backdrop-blur-sm">
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <button id="btnOpenReferenceImg" class="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm px-3 py-2 rounded-lg font-medium transition flex items-center gap-2 border border-white/20 backdrop-blur-sm">
                     <i class="fa-solid fa-image"></i>
-                    <span class="hidden sm:inline">Planta do Ônibus</span>
+                    <span class="hidden md:inline">Planta Ref.</span>
                 </button>
 
-                <button id="btnAdminAccess" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm px-4 py-2 rounded-lg transition shadow-md flex items-center gap-2">
+                <button id="btnAdminAccess" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2 rounded-lg transition shadow-md flex items-center gap-2">
                     <i class="fa-solid fa-lock text-slate-800"></i>
                     <span id="adminBtnText">Painel ADM</span>
                 </button>
@@ -134,11 +97,11 @@
     </header>
 
     <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
         <!-- Banner Informativo ADM -->
         <div id="adminModeBanner" class="hidden bg-amber-500 text-slate-950 px-4 py-3 rounded-xl shadow-md flex justify-between items-center no-print">
-            <div class="flex items-center gap-2 font-semibold">
+            <div class="flex items-center gap-2 font-bold text-sm">
                 <i class="fa-solid fa-shield-halved text-lg"></i>
                 <span>Modo Administrativo Ativo</span>
             </div>
@@ -147,55 +110,47 @@
             </button>
         </div>
 
-        <!-- Dashboard de Métricas / Resumo -->
+        <!-- Dashboard de Métricas -->
         <section class="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Poltronas</p>
                         <h3 id="statTotalSeats" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">46</h3>
                     </div>
-                    <div class="bg-brand-50 text-brand-600 p-2.5 rounded-xl">
-                        <i class="fa-solid fa-chair text-lg"></i>
-                    </div>
+                    <div class="bg-brand-50 text-brand-600 p-2.5 rounded-xl"><i class="fa-solid fa-chair text-lg"></i></div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
                 <div class="flex justify-between items-start">
                     <div>
-                        <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Vendidas / Ocupadas</p>
+                        <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Ocupadas</p>
                         <h3 id="statSoldSeats" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</h3>
                     </div>
-                    <div class="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl">
-                        <i class="fa-solid fa-user-check text-lg"></i>
-                    </div>
+                    <div class="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl"><i class="fa-solid fa-user-check text-lg"></i></div>
                 </div>
-                <div class="mt-2 text-xs text-slate-400 font-medium" id="statSoldPercentage">0% ocupado</div>
+                <div class="mt-2 text-xs text-slate-400 font-medium" id="statSoldPercentage">0% de ocupação</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Disponíveis</p>
                         <h3 id="statFreeSeats" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">46</h3>
                     </div>
-                    <div class="bg-slate-100 text-slate-600 p-2.5 rounded-xl">
-                        <i class="fa-solid fa-couch text-lg"></i>
-                    </div>
+                    <div class="bg-slate-100 text-slate-600 p-2.5 rounded-xl"><i class="fa-solid fa-couch text-lg"></i></div>
                 </div>
                 <div class="mt-2 text-xs text-slate-400 font-medium">Prontas p/ reserva</div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
                 <div class="flex justify-between items-start">
                     <div>
                         <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Arrecadado</p>
                         <h3 id="statTotalPaid" class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">R$ 0,00</h3>
                     </div>
-                    <div class="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl">
-                        <i class="fa-solid fa-wallet text-lg"></i>
-                    </div>
+                    <div class="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl"><i class="fa-solid fa-wallet text-lg"></i></div>
                 </div>
                 <div class="mt-2 text-xs text-slate-500 font-medium flex justify-between">
                     <span>A receber:</span>
@@ -204,204 +159,445 @@
             </div>
         </section>
 
-        <!-- SEÇÃO: Configurações Avançadas ADM -->
-        <section id="adminSettingsSection" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-amber-300 bg-amber-50/40 no-print space-y-6">
-            <div class="flex items-center gap-2 border-b border-amber-200 pb-3">
-                <i class="fa-solid fa-sliders text-amber-600 text-xl"></i>
-                <h2 class="text-lg font-bold text-slate-800">Painel de Personalização & Configurações ADM</h2>
-            </div>
-            
-            <!-- BLOCOS DE CONFIGURAÇÃO -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                
-                <!-- 1. Personalização de Cor da Capa -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-palette text-amber-600 mr-1"></i> Cor do Cabeçalho (Capa)
-                    </label>
-                    <select id="selectHeaderColor" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                        <option value="bg-gradient-blue">Azul Oceano (Padrão)</option>
-                        <option value="bg-gradient-emerald">Verde Esmeralda</option>
-                        <option value="bg-gradient-purple">Roxo / Violeta</option>
-                        <option value="bg-gradient-amber">Laranja / Âmbar</option>
-                        <option value="bg-gradient-slate">Grafite / Escuro</option>
-                        <option value="bg-gradient-rose">Rosa / Magenta</option>
-                    </select>
-                    <p class="text-[10px] text-slate-500">Aplica imediatamente o novo gradiente na barra superior.</p>
-                </div>
-
-                <!-- 2. Ícone da Capa -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-icons text-amber-600 mr-1"></i> Ícone do Cabeçalho
-                    </label>
-                    <select id="selectHeaderIcon" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                        <option value="fa-bus">Ônibus (fa-bus)</option>
-                        <option value="fa-sun">Praia / Sol (fa-sun)</option>
-                        <option value="fa-plane">Avião / Viagem (fa-plane)</option>
-                        <option value="fa-mountain">Montanha / Natureza (fa-mountain)</option>
-                        <option value="fa-music">Festa / Shows (fa-music)</option>
-                        <option value="fa-ticket">Ingresso / Ticket (fa-ticket)</option>
-                        <option value="fa-star">Estrela (fa-star)</option>
-                        <option value="fa-compass">Bússola (fa-compass)</option>
-                    </select>
-                </div>
-
-                <!-- 3. Foto de Capa / Logo do Bilhete -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-camera text-amber-600 mr-1"></i> Foto de Capa / Logo (URL)
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="url" id="inputCoverPhotoUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://exemplo.com/foto.jpg" />
-                        <button id="btnSaveCoverPhoto" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
-                    </div>
-                    <p class="text-[10px] text-slate-500">Exibida no topo da Capa e no Bilhete impresso.</p>
-                </div>
-
-                <!-- 4. Destino da Viagem -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-location-dot text-amber-600 mr-1"></i> Destino da Viagem
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="text" id="inputTripDestination" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Ex: Barreirinhas - MA" />
-                        <button id="btnSaveDestination" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
-                    </div>
-                </div>
-
-                <!-- 5. URL da Planta do Ônibus -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-map text-amber-600 mr-1"></i> Planta de Referência do Veículo
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="url" id="inputImgUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://..." />
-                        <button id="btnSaveImgUrl" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shrink-0">Salvar</button>
-                    </div>
-                </div>
-
-                <!-- 6. Total de Poltronas -->
-                <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
-                    <label class="block text-xs font-bold text-slate-800">
-                        <i class="fa-solid fa-couch text-amber-600 mr-1"></i> Qtd Total de Poltronas
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="number" id="inputTotalSeats" min="10" max="100" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Ex: 46" />
-                        <button id="btnSaveTotalSeats" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shrink-0">Atualizar</button>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- SEÇÃO: Mapa do Ônibus Vertical Fixado -->
-        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 no-print">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <!-- CARROSSEL DE IMAGENS DO BANHO (AUTOMÁTICO) -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
-                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-bus text-brand-600"></i>
-                        Mapa de Poltronas Interativo (Vertical)
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-water text-sky-500"></i>
+                        Carrossel do Banho
                     </h2>
-                    <p class="text-xs text-slate-500 mt-1">Clique em uma poltrona livre para reservar ou em uma ocupada para detalhes/imprimir passagem.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Fotos do banho da excursão (<span id="bathCarouselCountLabel">0</span> imagens • reprodução automática).</p>
                 </div>
-                <!-- Legendas -->
-                <div class="flex items-center gap-4 text-xs font-medium bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 self-start md:self-auto">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-emerald-500 border border-emerald-600 rounded-md inline-block"></span>
-                        <span>Livre</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-rose-500 border border-rose-600 rounded-md inline-block"></span>
-                        <span>Confirmada</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 bg-amber-400 border border-amber-500 rounded-md inline-block"></span>
-                        <span>Pendente</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Container Vertical sem rolagem lateral -->
-            <div class="bg-slate-100 rounded-2xl p-4 sm:p-6 border border-slate-300/80 flex justify-center">
-                <div class="w-full max-w-sm bg-white rounded-3xl p-5 border-2 border-slate-300 shadow-inner relative flex flex-col">
-                    
-                    <!-- Frente do Ônibus / Volante (Topo) -->
-                    <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-dashed border-slate-300">
-                        <div class="flex items-center gap-2 bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold tracking-wider uppercase">
-                            <i class="fa-solid fa-steering-wheel text-amber-400 text-sm"></i>
-                            Frente / Motorista
-                        </div>
-                        <div class="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                            Porta <i class="fa-solid fa-door-open text-slate-500"></i>
-                        </div>
-                    </div>
-
-                    <!-- Layout das Poltronas GRID Vertical (4 colunas fixas: 2 | Corredor | 2) -->
-                    <div id="busLayoutGrid" class="grid grid-cols-4 gap-y-3 gap-x-2 relative">
-                        <!-- Poltronas inseridas via JS -->
-                    </div>
-
-                    <!-- Traseira do Ônibus (Base) -->
-                    <div class="mt-6 pt-4 border-t-2 border-dashed border-slate-300 text-center text-xs font-semibold text-slate-400 uppercase tracking-widest">
-                        Traseira do Veículo
-                    </div>
-
-                </div>
-            </div>
-        </section>
-
-        <!-- SEÇÃO: Tabela e Relatório de Passageiros -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
-                <div>
-                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-list-check text-brand-600"></i>
-                        Lista Oficial de Passageiros
-                    </h2>
-                    <p class="text-xs text-slate-500 mt-1">Busque passageiros, gerencie vendas ou imprima recibos individuais e o relatório total.</p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <div class="relative w-full sm:w-64">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="searchInput" placeholder="Buscar por nome ou poltrona..." class="w-full text-xs pl-8 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                    </div>
-                    <button id="btnPrintReport" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3.5 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 shrink-0 shadow-sm">
-                        <i class="fa-solid fa-print"></i>
-                        <span>Relatório Geral</span>
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <button type="button" onclick="toggleBathAutoplay()" id="btnToggleBathAutoplay" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i id="bathAutoplayIcon" class="fa-solid fa-pause"></i>
+                        <span id="bathAutoplayText">Automático</span>
                     </button>
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+                        <i class="fa-solid fa-photo-film text-sky-600"></i>
+                        <span id="bathSlideIndicator">0 / 0</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Tabela de Passageiros -->
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm">
-                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
-                        <tr>
-                            <th class="py-3.5 px-4 text-center">Nº Poltrona</th>
-                            <th class="py-3.5 px-4">Nome do Passageiro</th>
-                            <th class="py-3.5 px-4 text-right">Pago (R$)</th>
-                            <th class="py-3.5 px-4 text-right">Faltante (R$)</th>
-                            <th class="py-3.5 px-4 text-center">Data Pagam.</th>
-                            <th class="py-3.5 px-4 text-center">Status</th>
-                            <th class="py-3.5 px-4 text-center no-print">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="passengersTableBody" class="divide-y divide-slate-200">
-                        <!-- Registros inseridos via JS -->
-                    </tbody>
-                </table>
+            <div id="bathCarouselEmpty" class="hidden rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-10 text-center text-slate-400">
+                <i class="fa-solid fa-images text-3xl mb-2"></i>
+                <p class="text-sm font-semibold text-slate-600">Nenhuma foto do banho cadastrada ainda.</p>
+                <p class="text-xs mt-1">Acesse a <strong>Aba ADM → Carrossel do Banho</strong> para adicionar até 20 imagens.</p>
             </div>
-            <div id="emptyTableMessage" class="hidden p-8 text-center text-slate-400">
-                <i class="fa-solid fa-user-slash text-3xl mb-2"></i>
-                <p class="text-sm">Nenhuma poltrona vendida até o momento.</p>
+
+            <div id="bathCarouselWrapper" onmouseenter="pauseBathAutoplayHover()" onmouseleave="resumeBathAutoplayHover()" class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-inner">
+                <div class="aspect-video max-h-[430px] w-full flex items-center justify-center bg-slate-950 relative">
+                    <img id="bathCarouselImg" src="" alt="Foto do Banho" class="w-full h-full object-cover transition-opacity duration-500" />
+                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 flex items-end justify-between text-white">
+                        <div>
+                            <span id="bathCarouselCaption" class="text-xs sm:text-sm font-bold block">Banho da Excursão</span>
+                            <span id="bathCarouselSubcaption" class="text-[11px] text-slate-300">Excursão do Toty</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="prevBathSlide(true)" id="btnPrevBath" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/80 text-white w-10 h-10 rounded-full flex items-center justify-center transition backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button type="button" onclick="nextBathSlide(true)" id="btnNextBath" class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/80 text-white w-10 h-10 rounded-full flex items-center justify-center transition backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Miniaturas / Pontos do Carrossel -->
+            <div id="bathCarouselDots" class="flex flex-wrap items-center justify-center gap-1.5 mt-3"></div>
+        </section>
+
+        <!-- NAVEGAÇÃO PRINCIPAL (Planta c/ Nomes Somente Leitura + Aba ADM) -->
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap gap-1.5 no-print">
+            <button onclick="switchMainTab('tabPlantaNomes')" id="btnTabPlantaNomes" class="tab-btn flex-1 min-w-[180px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-brand-600 text-white shadow-sm">
+                <i class="fa-solid fa-users-rectangle"></i>
+                <span>Planta c/ Nomes</span>
+            </button>
+            <button onclick="openOrSwitchAdminTab()" id="btnTabAdm" class="tab-btn flex-1 min-w-[180px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200">
+                <i class="fa-solid fa-sliders"></i>
+                <span>Aba ADM (Mapa, Lista & Configurações)</span>
+            </button>
+        </div>
+
+        <!-- ==================== ABA PRINCIPAL: PLANTA C/ NOMES (SOMENTE LEITURA) ==================== -->
+        <section id="tabPlantaNomes" class="tab-content bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-users-rectangle text-brand-600"></i>
+                        Planta de Embarque com Nomes (Somente Visualização)
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Exibe apenas quem comprou cada poltrona. Para alterar reservas ou configurações, use a <strong>Aba ADM</strong>.</p>
+                </div>
+                <button onclick="printNamedMap()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl font-bold transition flex items-center gap-2 shadow-sm self-start sm:self-auto">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Imprimir Planta c/ Nomes</span>
+                </button>
+            </div>
+
+            <div class="bg-slate-100 rounded-2xl p-4 sm:p-6 border border-slate-300 overflow-x-auto">
+                <div class="max-w-3xl mx-auto bg-white rounded-3xl p-5 sm:p-7 border-2 border-slate-400 shadow-md">
+                    <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-dashed border-slate-300">
+                        <div class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-steering-wheel text-amber-400 mr-1.5"></i> Motorista / Cabine
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-slate-700 block" id="namedMapDestLabel">Lençóis Maranhenses - MA</span>
+                            <span class="text-[11px] text-slate-400">Porta de Embarque <i class="fa-solid fa-door-open"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Somente Leitura: sem clique ou alteração -->
+                    <div id="namedBusLayoutGrid" class="grid grid-cols-4 gap-3 select-none"></div>
+
+                    <div class="mt-6 pt-4 border-t-2 border-dashed border-slate-300 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">
+                        Fundo / Traseira do Ônibus
+                    </div>
+                </div>
             </div>
         </section>
+
+        <!-- ==================== ABA ADM ==================== -->
+        <section id="tabAdm" class="tab-content hidden space-y-6 no-print">
+            
+            <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl shadow-sm space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-amber-200 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-amber-600 text-xl"></i>
+                        <h2 class="text-lg font-bold text-slate-800">Painel de Gestão ADM</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="switchAdmSubTab('admSubMapa')" id="btnAdmSubMapa" class="adm-sub-btn bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition shadow-sm">
+                            <i class="fa-solid fa-bus mr-1"></i> Mapa Interativo
+                        </button>
+                        <button onclick="switchAdmSubTab('admSubLista')" id="btnAdmSubLista" class="adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition">
+                            <i class="fa-solid fa-list-check mr-1"></i> Lista de Passageiros
+                        </button>
+                        <button onclick="switchAdmSubTab('admSubClientes')" id="btnAdmSubClientes" class="adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition">
+                            <i class="fa-solid fa-user-plus mr-1"></i> Adicionar Clientes
+                        </button>
+                        <button onclick="switchAdmSubTab('admSubPoltronas')" id="btnAdmSubPoltronas" class="adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition">
+                            <i class="fa-solid fa-chair mr-1"></i> Posição Poltronas
+                        </button>
+                        <button onclick="switchAdmSubTab('admSubBanho')" id="btnAdmSubBanho" class="adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition">
+                            <i class="fa-solid fa-water mr-1"></i> Carrossel do Banho (Até 20)
+                        </button>
+                        <button onclick="switchAdmSubTab('admSubVisual')" id="btnAdmSubVisual" class="adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition">
+                            <i class="fa-solid fa-image mr-1"></i> Logo & Aparência
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA ADM 1: MAPA INTERATIVO VERTICAL -->
+                <div id="admSubMapa" class="adm-sub-content bg-white rounded-2xl p-6 border border-amber-200 shadow-sm">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-bus text-brand-600"></i>
+                                Mapa de Poltronas Interativo
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">Clique em uma poltrona livre para reservar ou em uma ocupada para editar/imprimir.</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-medium bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 self-start md:self-auto">
+                            <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 bg-emerald-500 rounded-md inline-block"></span><span>Livre</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 bg-rose-500 rounded-md inline-block"></span><span>Confirmada</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 bg-amber-400 rounded-md inline-block"></span><span>Pendente</span></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-100 rounded-2xl p-4 sm:p-6 border border-slate-300/80 flex justify-center">
+                        <div class="w-full max-w-sm bg-white rounded-3xl p-5 border-2 border-slate-300 shadow-inner relative flex flex-col">
+                            <div class="flex items-center justify-between pb-4 mb-5 border-b-2 border-dashed border-slate-300">
+                                <div class="flex items-center gap-2 bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold tracking-wider uppercase">
+                                    <i class="fa-solid fa-steering-wheel text-amber-400 text-sm"></i>
+                                    Frente / Motorista
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                                    Porta <i class="fa-solid fa-door-open text-slate-500"></i>
+                                </div>
+                            </div>
+
+                            <div id="busLayoutGrid" class="grid grid-cols-4 gap-y-3 gap-x-2 relative"></div>
+
+                            <div class="mt-6 pt-4 border-t-2 border-dashed border-slate-300 text-center text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                                Traseira do Veículo
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA ADM 2: LISTA OFICIAL DE PASSAGEIROS -->
+                <div id="admSubLista" class="adm-sub-content hidden bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-brand-600"></i>
+                                Lista Oficial de Passageiros
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">Busque passageiros, gerencie vendas ou imprima recibos individuais e o relatório total.</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="relative w-full sm:w-64">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="searchInput" placeholder="Buscar por nome ou poltrona..." class="w-full text-xs pl-8 pr-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                            </div>
+                            <button id="btnPrintReport" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3.5 py-2 rounded-lg font-semibold transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                                <i class="fa-solid fa-print"></i>
+                                <span>Relatório Geral</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th class="py-3.5 px-4 text-center">Nº Poltrona</th>
+                                    <th class="py-3.5 px-4">Nome do Passageiro</th>
+                                    <th class="py-3.5 px-4 text-right">Pago (R$)</th>
+                                    <th class="py-3.5 px-4 text-right">Faltante (R$)</th>
+                                    <th class="py-3.5 px-4 text-center">Data Pagam.</th>
+                                    <th class="py-3.5 px-4 text-center">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="passengersTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyTableMessage" class="hidden p-8 text-center text-slate-400">
+                        <i class="fa-solid fa-user-slash text-3xl mb-2"></i>
+                        <p class="text-sm">Nenhuma poltrona vendida até o momento.</p>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA ADM 3: ADICIONAR CLIENTES -->
+                <div id="admSubClientes" class="adm-sub-content hidden bg-white p-5 rounded-xl border border-amber-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 text-base mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-emerald-600"></i>
+                        Cadastrar Novo Passageiro / Venda
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">Selecione uma poltrona disponível e preencha os dados do cliente.</p>
+
+                    <form id="admAddClientForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Poltrona Disponível *</label>
+                            <select id="admClientSeatSelect" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nome Completo do Cliente *</label>
+                            <input type="text" id="admClientName" required placeholder="Ex: Maria Oliveira" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Status do Pagamento</label>
+                            <select id="admClientStatus" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                <option value="Confirmado">Confirmado (Pago total)</option>
+                                <option value="Pendente">Pendente (Pago parcial / Sinal)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Valor Pago (R$)</label>
+                            <input type="number" step="0.01" min="0" id="admClientPaid" placeholder="0.00" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Valor Faltante (R$)</label>
+                            <input type="number" step="0.01" min="0" id="admClientPending" placeholder="0.00" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Data do Pagamento</label>
+                            <input type="date" id="admClientDate" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                        </div>
+
+                        <div class="md:col-span-2 lg:col-span-3 flex justify-end pt-2">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2">
+                                <i class="fa-solid fa-check"></i>
+                                <span>Salvar Cliente na Poltrona</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- SUB-ABA ADM 4: EDITOR DE POSIÇÃO E NUMERAÇÃO DAS POLTRONAS -->
+                <div id="admSubPoltronas" class="adm-sub-content hidden bg-white p-5 rounded-xl border border-amber-200 shadow-sm space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-chair text-amber-600"></i>
+                                Editor de Posição e Numeração das Poltronas na Planta
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Defina qual número de poltrona fica em cada lugar do ônibus. Deixe <strong>vazio ou 0</strong> para espaço livre.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="addSeatRow()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+                                <i class="fa-solid fa-plus mr-1"></i> +1 Fileira
+                            </button>
+                            <button type="button" onclick="removeSeatRow()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                <i class="fa-solid fa-minus mr-1"></i> -1 Fileira
+                            </button>
+                            <button type="button" onclick="resetDefaultSeatOrder()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Padrão (1 a 46)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-100 p-4 sm:p-6 rounded-2xl border border-slate-300 flex justify-center">
+                        <div class="w-full max-w-md bg-white rounded-3xl p-5 border-2 border-slate-400 shadow-inner">
+                            <div class="flex justify-between items-center pb-3 mb-4 border-b-2 border-dashed border-slate-300 text-xs font-bold text-slate-500">
+                                <span><i class="fa-solid fa-steering-wheel text-slate-800 mr-1"></i> Lado Motorista (Esq)</span>
+                                <span>Lado Porta (Dir) <i class="fa-solid fa-door-open text-slate-800 ml-1"></i></span>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2 text-center text-[10px] font-bold text-slate-400 mb-2">
+                                <div>Janela Esq</div>
+                                <div>Corredor Esq</div>
+                                <div class="ml-3">Corredor Dir</div>
+                                <div>Janela Dir</div>
+                            </div>
+
+                            <div id="seatLayoutEditorGrid" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button type="button" onclick="saveSeatLayoutEditor()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Salvar Ordem das Poltronas na Planta</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-ABA ADM 5: GERENCIADOR DO CARROSSEL DO BANHO (ATÉ 20 IMAGENS) -->
+                <div id="admSubBanho" class="adm-sub-content hidden bg-white p-5 rounded-xl border border-amber-200 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-water text-sky-600"></i>
+                                Gerenciar Imagens do Carrossel do Banho (Máximo 20)
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Cadastradas: <strong id="admBathCountText" class="text-sky-700">0</strong> / 20 imagens.
+                            </p>
+                        </div>
+                        <button type="button" onclick="clearAllBathImages()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-lg transition self-start sm:self-auto">
+                            <i class="fa-solid fa-trash mr-1"></i> Limpar Todas
+                        </button>
+                    </div>
+
+                    <form id="admAddBathImageForm" class="bg-sky-50/60 border border-sky-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                        <div class="md:col-span-5">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Link (URL) da Foto do Banho</label>
+                            <input type="url" id="bathImgUrlInput" placeholder="https://exemplo.com/banho.jpg" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ou Escolher Foto do Aparelho</label>
+                            <input type="file" id="bathImgFileInput" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-100 file:text-sky-800 hover:file:bg-sky-200 cursor-pointer" />
+                        </div>
+
+                        <div class="md:col-span-3">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Legenda (Opcional)</label>
+                            <input type="text" id="bathImgCaptionInput" placeholder="Ex: Banho de Rio" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2.5 bg-white focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+                        </div>
+
+                        <div class="md:col-span-12 flex justify-end">
+                            <button type="submit" id="btnAddBathImage" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Adicionar ao Carrossel do Banho</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="admBathImagesList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+                </div>
+
+                <!-- SUB-ABA ADM 6: LOGO DO CABEÇALHO & APARÊNCIA -->
+                <div id="admSubVisual" class="adm-sub-content hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+                    
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-3 md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-800">
+                            <i class="fa-solid fa-camera text-amber-600 mr-1"></i> Logo do Cabeçalho (Substitui o ícone do ônibus no topo e aparece no bilhete)
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <span class="text-[11px] font-semibold text-slate-500 block mb-1">Opção 1: Colar link (URL) da Logo</span>
+                                <div class="flex gap-2">
+                                    <input type="url" id="inputCoverPhotoUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://exemplo.com/minha-logo.png" />
+                                    <button id="btnSaveCoverPhoto" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Aplicar</button>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-semibold text-slate-500 block mb-1">Opção 2: Escolher foto do aparelho</span>
+                                <input type="file" id="inputLogoFileUpload" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer" />
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <p class="text-[10px] text-slate-500">Quando há uma logo ativa, o ícone de ônibus é ocultado automaticamente.</p>
+                            <button type="button" id="btnRemoveLogo" class="text-[11px] text-rose-600 hover:underline font-bold">Remover Logo (voltar ícone)</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                        <label class="block text-xs font-bold text-slate-800">
+                            <i class="fa-solid fa-heading text-amber-600 mr-1"></i> Nome da Excursão (Título)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="inputTripTitle" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Excursão do Toty" />
+                            <button id="btnSaveTitle" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                        <label class="block text-xs font-bold text-slate-800">
+                            <i class="fa-solid fa-location-dot text-amber-600 mr-1"></i> Destino da Viagem
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="inputTripDestination" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="Ex: Barreirinhas - MA" />
+                            <button id="btnSaveDestination" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition shrink-0">Salvar</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                        <label class="block text-xs font-bold text-slate-800">
+                            <i class="fa-solid fa-palette text-amber-600 mr-1"></i> Cor do Cabeçalho
+                        </label>
+                        <select id="selectHeaderColor" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <option value="bg-gradient-blue">Azul Oceano (Padrão)</option>
+                            <option value="bg-gradient-emerald">Verde Esmeralda</option>
+                            <option value="bg-gradient-purple">Roxo / Violeta</option>
+                            <option value="bg-gradient-amber">Laranja / Âmbar</option>
+                            <option value="bg-gradient-slate">Grafite / Escuro</option>
+                            <option value="bg-gradient-rose">Rosa / Magenta</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2">
+                        <label class="block text-xs font-bold text-slate-800">
+                            <i class="fa-solid fa-map text-amber-600 mr-1"></i> Imagem Externa da Planta (Botão Topo)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="url" id="inputImgUrl" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="https://..." />
+                            <button id="btnSaveImgUrl" class="bg-brand-600 hover:bg-brand-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shrink-0">Salvar</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print mt-auto">
-        Excursão do Toty &copy; Todos os direitos reservados.
+        <span id="footerTitleDisplay">Excursão do Toty</span> &copy; Todos os direitos reservados.
     </footer>
 
     <!-- MODAL: Imagem de Referência do Ônibus -->
@@ -412,9 +608,7 @@
                     <i class="fa-solid fa-map-location-dot text-amber-400"></i>
                     Planta de Referência do Ônibus
                 </h3>
-                <button id="btnCloseRefImg" class="text-slate-400 hover:text-white text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button id="btnCloseRefImg" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 overflow-auto flex-1 flex justify-center bg-slate-100">
                 <img id="imgRefDisplay" src="https://vsrc.com.br/wp-content/uploads/2018/07/1420.png" alt="Mapa de Poltronas" class="max-w-full h-auto object-contain rounded-lg shadow-sm border border-slate-200" onerror="this.onerror=null; this.src='https://placehold.co/800x400/e2e8f0/475569?text=Imagem+da+Planta+Indisponivel';" />
@@ -454,9 +648,7 @@
                     <i class="fa-solid fa-ticket text-amber-300"></i>
                     Poltrona <span id="modalSeatNumTitle" class="text-amber-300 font-black text-lg">00</span>
                 </h3>
-                <button id="btnCloseSeatModal" class="text-brand-200 hover:text-white text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button id="btnCloseSeatModal" class="text-brand-200 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form id="seatForm" class="p-6 space-y-4">
@@ -492,7 +684,6 @@
                     </div>
                 </div>
 
-                <!-- Botão Adicional de Imprimir Passagem Direto do Modal -->
                 <div id="modalPrintContainer" class="hidden pt-1">
                     <button type="button" id="btnModalPrintTicket" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs py-2.5 rounded-xl border border-amber-500 transition flex items-center justify-center gap-2 shadow-sm">
                         <i class="fa-solid fa-receipt text-sm"></i>
@@ -513,28 +704,23 @@
         </div>
     </div>
 
-    <!-- Modal Custom Alerta/Notificação -->
+    <!-- Modal Toast -->
     <div id="modalToast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl z-50 hidden flex items-center gap-2 border border-slate-700">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
         <span id="toastMsg">Mensagem enviada</span>
     </div>
 
-    <!-- ==================== ÁREAS EXCLUSIVAS DE IMPRESSÃO (PRINT-ONLY) ==================== -->
+    <!-- ==================== ÁREAS EXCLUSIVAS DE IMPRESSÃO ==================== -->
     
-    <!-- 1. COMPROVANTE / PASSAGEM INDIVIDUAL -->
+    <!-- 1. PASSAGEM INDIVIDUAL -->
     <div id="printTicketContainer" class="hidden print-only-full font-mono max-w-sm mx-auto p-4 border border-black text-black">
-        <div class="text-center font-bold text-lg mb-1 uppercase tracking-wider">
-            ==== Excursão do toty ====
+        <div class="text-center font-bold text-lg mb-1 uppercase tracking-wider" id="ptHeaderTitle">
+            ==== Excursão do Toty ====
         </div>
-        
-        <!-- FOTO DE CAPA NO TOPO DO BILHETE (QUANDO CADASTRADA) -->
         <div id="ptCoverPhotoContainer" class="hidden my-2 text-center">
-            <img id="ptCoverPhotoImg" src="" alt="Capa da Excursão" class="max-h-28 max-w-full mx-auto object-contain border border-black rounded p-0.5" />
+            <img id="ptCoverPhotoImg" src="" alt="Logo" class="max-h-24 max-w-full mx-auto object-contain border border-black rounded p-0.5" />
         </div>
-
-        <div class="text-center text-sm mb-3">
-            Seja bem vindo a excursão do toty!
-        </div>
+        <div class="text-center text-sm mb-3">Seja bem-vindo à nossa excursão!</div>
         <div class="border-t border-b border-dashed border-black py-2 my-2 space-y-1 text-sm">
             <div><span class="font-bold">Destino:</span> <span id="ptDestination"></span></div>
             <div><span class="font-bold">Nome:</span> <span id="ptPassengerName"></span></div>
@@ -553,11 +739,11 @@
         </div>
     </div>
 
-    <!-- 2. RELATÓRIO GERAL COMPLETO -->
+    <!-- 2. RELATÓRIO GERAL -->
     <div id="printReportContainer" class="hidden print-only-full p-4 text-black">
         <div class="border-b-2 border-black pb-3 mb-4 flex justify-between items-end">
             <div>
-                <h1 class="text-2xl font-extrabold uppercase">Excursão do Toty</h1>
+                <h1 class="text-2xl font-extrabold uppercase" id="prTitle">Excursão do Toty</h1>
                 <p class="text-sm font-semibold">Relatório Oficial de Passageiros</p>
                 <p class="text-xs">Destino: <span id="prDestination" class="font-bold"></span></p>
             </div>
@@ -565,7 +751,6 @@
                 <p>Data de emissão: <span id="printReportDate"></span></p>
             </div>
         </div>
-
         <table class="w-full text-left text-xs border-collapse">
             <thead>
                 <tr class="border-b-2 border-black bg-gray-100">
@@ -577,11 +762,8 @@
                     <th class="py-2 px-2 text-center">Status</th>
                 </tr>
             </thead>
-            <tbody id="printReportTableBody" class="divide-y divide-gray-300">
-                <!-- Inserido via JS -->
-            </tbody>
+            <tbody id="printReportTableBody" class="divide-y divide-gray-300"></tbody>
         </table>
-
         <div class="mt-6 pt-4 border-t border-black text-xs flex justify-between font-bold">
             <span id="prTotalSold">Vendidas: 0</span>
             <span id="prTotalPaid">Total Arrecadado: R$ 0,00</span>
@@ -589,105 +771,356 @@
         </div>
     </div>
 
+    <!-- 3. IMPRESSÃO DA PLANTA COM NOMES -->
+    <div id="printNamedMapContainer" class="hidden print-only-full p-4 text-black">
+        <div class="border-b-2 border-black pb-2 mb-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-black uppercase" id="pmTitle">Excursão do Toty</h1>
+                <p class="text-xs font-bold">Mapa de Poltronas com Nomes — Destino: <span id="pmDest"></span></p>
+            </div>
+            <div class="text-xs font-bold border border-black px-2 py-1">FRENTE / MOTORISTA</div>
+        </div>
+        <div id="printNamedMapGrid" class="grid grid-cols-4 gap-2 text-xs"></div>
+    </div>
+
     <!-- LÓGICA JAVASCRIPT -->
     <script>
         const ADMIN_PASSWORD = "040685";
-        const DEFAULT_SEATS_COUNT = 46;
+        const MAX_BATH_IMAGES = 20;
+        const AUTOPLAY_INTERVAL_MS = 3500; // 3.5 segundos por slide
         const DEFAULT_IMG_URL = "https://vsrc.com.br/wp-content/uploads/2018/07/1420.png";
         const DEFAULT_DESTINATION = "Lençóis Maranhenses - MA";
+        const DEFAULT_TITLE = "Excursão do Toty";
+
+        function createDefaultLayout(count = 46) {
+            const arr = [];
+            for (let i = 1; i <= count; i++) arr.push(i);
+            while (arr.length % 4 !== 0) arr.push(null);
+            return arr;
+        }
 
         let state = {
             isAdmin: false,
+            title: DEFAULT_TITLE,
             destination: DEFAULT_DESTINATION,
             headerColor: 'bg-gradient-blue',
-            headerIcon: 'fa-bus',
             coverPhotoUrl: '',
-            totalSeats: DEFAULT_SEATS_COUNT,
             referenceImgUrl: DEFAULT_IMG_URL,
-            seatsData: {}
+            seatLayout: createDefaultLayout(46),
+            seatsData: {},
+            bathImages: [],
+            bathSlideIndex: 0,
+            bathAutoplayEnabled: true
         };
+
+        let bathAutoplayTimer = null;
 
         window.addEventListener('DOMContentLoaded', () => {
             loadLocalStorageData();
-            renderStats();
-            renderBusGrid();
-            renderTable();
+            refreshAllViews();
             setupEventListeners();
+            startBathAutoplay();
+            document.getElementById('admClientDate').value = new Date().toISOString().split('T')[0];
         });
 
         function loadLocalStorageData() {
-            const savedDest = localStorage.getItem('toty_destination');
-            if (savedDest) state.destination = savedDest;
+            if (localStorage.getItem('toty_title')) state.title = localStorage.getItem('toty_title');
+            if (localStorage.getItem('toty_destination')) state.destination = localStorage.getItem('toty_destination');
+            if (localStorage.getItem('toty_header_color')) state.headerColor = localStorage.getItem('toty_header_color');
+            if (localStorage.getItem('toty_cover_photo')) state.coverPhotoUrl = localStorage.getItem('toty_cover_photo');
+            if (localStorage.getItem('toty_img_url')) state.referenceImgUrl = localStorage.getItem('toty_img_url');
 
-            const savedColor = localStorage.getItem('toty_header_color');
-            if (savedColor) state.headerColor = savedColor;
-
-            const savedIcon = localStorage.getItem('toty_header_icon');
-            if (savedIcon) state.headerIcon = savedIcon;
-
-            const savedCover = localStorage.getItem('toty_cover_photo');
-            if (savedCover) state.coverPhotoUrl = savedCover;
-
-            const savedImg = localStorage.getItem('toty_img_url');
-            if (savedImg) state.referenceImgUrl = savedImg;
-
-            const savedSeatsCount = localStorage.getItem('toty_total_seats');
-            if (savedSeatsCount) state.totalSeats = parseInt(savedSeatsCount, 10);
+            const savedLayout = localStorage.getItem('toty_seat_layout');
+            if (savedLayout) {
+                try {
+                    const parsed = JSON.parse(savedLayout);
+                    if (Array.isArray(parsed) && parsed.length > 0) state.seatLayout = parsed;
+                } catch (e) {}
+            } else if (localStorage.getItem('toty_total_seats')) {
+                const oldCount = parseInt(localStorage.getItem('toty_total_seats'), 10);
+                if (!isNaN(oldCount) && oldCount > 0) state.seatLayout = createDefaultLayout(oldCount);
+            }
 
             const savedSeatsData = localStorage.getItem('toty_seats_data');
             if (savedSeatsData) {
-                try {
-                    state.seatsData = JSON.parse(savedSeatsData);
-                } catch (e) {
-                    console.error("Erro ao carregar localStorage:", e);
-                }
+                try { state.seatsData = JSON.parse(savedSeatsData); } catch (e) {}
             }
 
-            // Atualiza Interface e Capa
-            applyHeaderCustomizations();
+            const savedBathImages = localStorage.getItem('toty_bath_images');
+            if (savedBathImages) {
+                try {
+                    const parsedBath = JSON.parse(savedBathImages);
+                    if (Array.isArray(parsedBath)) state.bathImages = parsedBath.slice(0, MAX_BATH_IMAGES);
+                } catch (e) {}
+            }
 
-            document.getElementById('headerDestinationDisplay').textContent = state.destination;
+            applyHeaderCustomizations();
+            document.getElementById('inputTripTitle').value = state.title;
             document.getElementById('inputTripDestination').value = state.destination;
             document.getElementById('selectHeaderColor').value = state.headerColor;
-            document.getElementById('selectHeaderIcon').value = state.headerIcon;
             document.getElementById('inputCoverPhotoUrl').value = state.coverPhotoUrl;
             document.getElementById('inputImgUrl').value = state.referenceImgUrl;
             document.getElementById('imgRefDisplay').src = state.referenceImgUrl;
-            document.getElementById('inputTotalSeats').value = state.totalSeats;
         }
 
         function saveData() {
+            localStorage.setItem('toty_title', state.title);
             localStorage.setItem('toty_destination', state.destination);
             localStorage.setItem('toty_header_color', state.headerColor);
-            localStorage.setItem('toty_header_icon', state.headerIcon);
             localStorage.setItem('toty_cover_photo', state.coverPhotoUrl);
             localStorage.setItem('toty_img_url', state.referenceImgUrl);
-            localStorage.setItem('toty_total_seats', state.totalSeats.toString());
+            localStorage.setItem('toty_seat_layout', JSON.stringify(state.seatLayout));
             localStorage.setItem('toty_seats_data', JSON.stringify(state.seatsData));
+            localStorage.setItem('toty_bath_images', JSON.stringify(state.bathImages.slice(0, MAX_BATH_IMAGES)));
+        }
+
+        function refreshAllViews() {
+            renderStats();
+            renderBathCarousel();
+            renderAdmBathManager();
+            renderNamedBusGrid();
+            renderBusGrid();
+            renderTable(document.getElementById('searchInput')?.value || '');
+            renderAdmClientSeatOptions();
+            renderSeatLayoutEditor();
         }
 
         function applyHeaderCustomizations() {
             const header = document.getElementById('mainAppHeader');
             header.className = `${state.headerColor} text-white shadow-lg sticky top-0 z-30 no-print transition-all duration-300`;
 
-            const iconEl = document.getElementById('headerIconDisplay');
-            iconEl.className = `fa-solid ${state.headerIcon} text-2xl text-amber-300 font-bold`;
+            document.getElementById('headerTitleDisplay').textContent = state.title;
+            document.getElementById('footerTitleDisplay').textContent = state.title;
+            document.getElementById('headerDestinationDisplay').textContent = state.destination;
+            document.getElementById('namedMapDestLabel').textContent = state.destination;
 
             const logoContainer = document.getElementById('headerCoverLogoContainer');
             const logoImg = document.getElementById('headerCoverLogoImg');
+            const iconBox = document.getElementById('headerIconBox');
 
             if (state.coverPhotoUrl && state.coverPhotoUrl.trim() !== '') {
                 logoImg.src = state.coverPhotoUrl;
                 logoContainer.classList.remove('hidden');
+                iconBox.classList.add('hidden');
             } else {
                 logoContainer.classList.add('hidden');
+                iconBox.classList.remove('hidden');
             }
         }
 
+        function handleLogoError() {
+            document.getElementById('headerCoverLogoContainer').classList.add('hidden');
+            document.getElementById('headerIconBox').classList.remove('hidden');
+        }
+
+        // ================= CARROSSEL DO BANHO AUTOMÁTICO =================
+        function startBathAutoplay() {
+            stopBathAutoplay();
+            if (!state.bathAutoplayEnabled) return;
+            bathAutoplayTimer = setInterval(() => {
+                if (state.bathImages.length > 1) {
+                    nextBathSlide(false);
+                }
+            }, AUTOPLAY_INTERVAL_MS);
+        }
+
+        function stopBathAutoplay() {
+            if (bathAutoplayTimer) {
+                clearInterval(bathAutoplayTimer);
+                bathAutoplayTimer = null;
+            }
+        }
+
+        function toggleBathAutoplay() {
+            state.bathAutoplayEnabled = !state.bathAutoplayEnabled;
+            const icon = document.getElementById('bathAutoplayIcon');
+            const text = document.getElementById('bathAutoplayText');
+
+            if (state.bathAutoplayEnabled) {
+                icon.className = 'fa-solid fa-pause';
+                text.textContent = 'Automático';
+                startBathAutoplay();
+                showToast("Carrossel automático ativado.");
+            } else {
+                icon.className = 'fa-solid fa-play';
+                text.textContent = 'Pausado';
+                stopBathAutoplay();
+                showToast("Carrossel pausado.");
+            }
+        }
+
+        function pauseBathAutoplayHover() {
+            stopBathAutoplay();
+        }
+
+        function resumeBathAutoplayHover() {
+            if (state.bathAutoplayEnabled) {
+                startBathAutoplay();
+            }
+        }
+
+        function renderBathCarousel() {
+            const total = state.bathImages.length;
+            document.getElementById('bathCarouselCountLabel').textContent = total;
+
+            const emptyBox = document.getElementById('bathCarouselEmpty');
+            const wrapper = document.getElementById('bathCarouselWrapper');
+            const dotsEl = document.getElementById('bathCarouselDots');
+
+            if (total === 0) {
+                emptyBox.classList.remove('hidden');
+                wrapper.classList.add('hidden');
+                dotsEl.innerHTML = '';
+                document.getElementById('bathSlideIndicator').textContent = '0 / 0';
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+            wrapper.classList.remove('hidden');
+
+            if (state.bathSlideIndex >= total) state.bathSlideIndex = 0;
+            if (state.bathSlideIndex < 0) state.bathSlideIndex = total - 1;
+
+            const current = state.bathImages[state.bathSlideIndex];
+            const imgEl = document.getElementById('bathCarouselImg');
+            imgEl.style.opacity = '0.4';
+            setTimeout(() => {
+                imgEl.src = current.url;
+                imgEl.style.opacity = '1';
+            }, 120);
+
+            document.getElementById('bathCarouselCaption').textContent = current.caption || `Foto do Banho #${state.bathSlideIndex + 1}`;
+            document.getElementById('bathSlideIndicator').textContent = `${state.bathSlideIndex + 1} / ${total}`;
+
+            dotsEl.innerHTML = '';
+            state.bathImages.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = idx === state.bathSlideIndex
+                    ? 'w-6 h-2.5 rounded-full bg-sky-600 transition-all'
+                    : 'w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all';
+                dot.onclick = () => {
+                    state.bathSlideIndex = idx;
+                    renderBathCarousel();
+                    if (state.bathAutoplayEnabled) startBathAutoplay();
+                };
+                dotsEl.appendChild(dot);
+            });
+        }
+
+        function nextBathSlide(resetTimer = false) {
+            if (state.bathImages.length === 0) return;
+            state.bathSlideIndex = (state.bathSlideIndex + 1) % state.bathImages.length;
+            renderBathCarousel();
+            if (resetTimer && state.bathAutoplayEnabled) startBathAutoplay();
+        }
+
+        function prevBathSlide(resetTimer = false) {
+            if (state.bathImages.length === 0) return;
+            state.bathSlideIndex = (state.bathSlideIndex - 1 + state.bathImages.length) % state.bathImages.length;
+            renderBathCarousel();
+            if (resetTimer && state.bathAutoplayEnabled) startBathAutoplay();
+        }
+
+        // GERENCIADOR DO CARROSSEL DO BANHO NA ABA ADM (ATÉ 20 IMAGENS)
+        function renderAdmBathManager() {
+            const listEl = document.getElementById('admBathImagesList');
+            if (!listEl) return;
+            const total = state.bathImages.length;
+            document.getElementById('admBathCountText').textContent = total;
+
+            const btnAdd = document.getElementById('btnAddBathImage');
+            btnAdd.disabled = total >= MAX_BATH_IMAGES;
+            btnAdd.classList.toggle('opacity-50', total >= MAX_BATH_IMAGES);
+            btnAdd.classList.toggle('cursor-not-allowed', total >= MAX_BATH_IMAGES);
+
+            listEl.innerHTML = '';
+            if (total === 0) {
+                listEl.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400">Nenhuma imagem adicionada ao carrossel do banho.</div>`;
+                return;
+            }
+
+            state.bathImages.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col justify-between shadow-sm';
+                card.innerHTML = `
+                    <div class="relative aspect-video bg-slate-900">
+                        <img src="${item.url}" alt="Banho ${idx + 1}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x250/e2e8f0/475569?text=Imagem+Indisponivel'" />
+                        <span class="absolute top-2 left-2 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">#${idx + 1}</span>
+                    </div>
+                    <div class="p-2.5 space-y-2">
+                        <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(item.caption || 'Foto do Banho')}</p>
+                        <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-200">
+                            <div class="flex gap-1">
+                                <button type="button" onclick="moveBathImage(${idx}, -1)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100" title="Mover para esquerda"><i class="fa-solid fa-arrow-left"></i></button>
+                                <button type="button" onclick="moveBathImage(${idx}, 1)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100" title="Mover para direita"><i class="fa-solid fa-arrow-right"></i></button>
+                            </div>
+                            <button type="button" onclick="deleteBathImage(${idx})" class="px-2 py-1 text-[11px] bg-rose-50 text-rose-600 border border-rose-200 rounded hover:bg-rose-100 font-bold"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function addBathImageItem(url, caption) {
+            if (state.bathImages.length >= MAX_BATH_IMAGES) {
+                showToast(`Limite máximo de ${MAX_BATH_IMAGES} imagens do banho atingido!`, "error");
+                return;
+            }
+            if (!url) {
+                showToast("Informe um link ou escolha uma foto do aparelho.", "error");
+                return;
+            }
+            state.bathImages.push({ url, caption: caption || `Banho #${state.bathImages.length + 1}` });
+            state.bathSlideIndex = state.bathImages.length - 1;
+            saveData();
+            renderBathCarousel();
+            renderAdmBathManager();
+            if (state.bathAutoplayEnabled) startBathAutoplay();
+            showToast("Imagem adicionada ao carrossel do banho!");
+        }
+
+        function deleteBathImage(index) {
+            state.bathImages.splice(index, 1);
+            if (state.bathSlideIndex >= state.bathImages.length) state.bathSlideIndex = 0;
+            saveData();
+            renderBathCarousel();
+            renderAdmBathManager();
+            showToast("Imagem removida do carrossel.");
+        }
+
+        function moveBathImage(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.bathImages.length) return;
+            const temp = state.bathImages[index];
+            state.bathImages[index] = state.bathImages[target];
+            state.bathImages[target] = temp;
+            state.bathSlideIndex = target;
+            saveData();
+            renderBathCarousel();
+            renderAdmBathManager();
+        }
+
+        function clearAllBathImages() {
+            state.bathImages = [];
+            state.bathSlideIndex = 0;
+            saveData();
+            renderBathCarousel();
+            renderAdmBathManager();
+            showToast("Todas as imagens do banho foram removidas.");
+        }
+
+        function getActiveSeatNumbers() {
+            return state.seatLayout.filter(n => n !== null && n !== '' && !isNaN(n) && Number(n) > 0).map(Number);
+        }
+
         function renderStats() {
-            const soldCount = Object.keys(state.seatsData).length;
-            const freeCount = Math.max(0, state.totalSeats - soldCount);
-            const percentage = Math.round((soldCount / state.totalSeats) * 100) || 0;
+            const activeSeats = getActiveSeatNumbers();
+            const totalCount = activeSeats.length;
+            const soldCount = activeSeats.filter(num => !!state.seatsData[num.toString()]).length;
+            const freeCount = Math.max(0, totalCount - soldCount);
+            const percentage = totalCount > 0 ? Math.round((soldCount / totalCount) * 100) : 0;
 
             let totalPaid = 0;
             let totalPending = 0;
@@ -697,7 +1130,7 @@
                 totalPending += parseFloat(item.pending || 0);
             });
 
-            document.getElementById('statTotalSeats').textContent = state.totalSeats;
+            document.getElementById('statTotalSeats').textContent = totalCount;
             document.getElementById('statSoldSeats').textContent = soldCount;
             document.getElementById('statFreeSeats').textContent = freeCount;
             document.getElementById('statSoldPercentage').textContent = `${percentage}% de ocupação`;
@@ -705,44 +1138,92 @@
             document.getElementById('statTotalPending').textContent = formatCurrency(totalPending);
         }
 
-        // RENDERIZAÇÃO DA GRADE VERTICAL DO ÔNIBUS
+        // PLANTA C/ NOMES SOMENTE LEITURA (SEM ALTERAR NADA)
+        function renderNamedBusGrid() {
+            const grid = document.getElementById('namedBusLayoutGrid');
+            grid.innerHTML = '';
+
+            state.seatLayout.forEach((seatNum, idx) => {
+                const isRightSide = (idx % 4 === 2);
+
+                if (!seatNum || seatNum <= 0) {
+                    const emptySlot = document.createElement('div');
+                    emptySlot.className = `rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2 flex items-center justify-center text-[10px] text-slate-400 font-semibold ${isRightSide ? 'ml-4 sm:ml-6' : ''}`;
+                    emptySlot.textContent = 'Espaço / Corredor';
+                    grid.appendChild(emptySlot);
+                    return;
+                }
+
+                const seatInfo = state.seatsData[seatNum.toString()];
+                const card = document.createElement('div');
+                
+                let cardStyle = "bg-emerald-50 border-emerald-300 text-emerald-900";
+                if (seatInfo) {
+                    cardStyle = seatInfo.status === 'Pendente'
+                        ? "bg-amber-50 border-amber-400 text-amber-950"
+                        : "bg-rose-50 border-rose-300 text-rose-950";
+                }
+
+                card.className = `rounded-xl border-2 p-2.5 flex flex-col justify-between min-h-[68px] ${cardStyle} ${isRightSide ? 'ml-4 sm:ml-6' : ''}`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-black/10 pb-1 mb-1">
+                        <span class="font-black text-xs sm:text-sm">Nº ${seatNum < 10 ? '0' + seatNum : seatNum}</span>
+                        <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${seatInfo ? (seatInfo.status === 'Pendente' ? 'bg-amber-300 text-slate-900' : 'bg-rose-600 text-white') : 'bg-emerald-600 text-white'}">
+                            ${seatInfo ? seatInfo.status : 'Livre'}
+                        </span>
+                    </div>
+                    <div class="text-[11px] sm:text-xs font-bold leading-tight break-words">
+                        ${seatInfo ? escapeHtml(seatInfo.name) : '<span class="opacity-50 font-normal italic">Disponível</span>'}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // MAPA INTERATIVO (DENTRO DA ABA ADM)
         function renderBusGrid() {
             const grid = document.getElementById('busLayoutGrid');
             grid.innerHTML = '';
 
-            for (let i = 1; i <= state.totalSeats; i++) {
-                const seatNumStr = i.toString();
+            state.seatLayout.forEach((seatNum, idx) => {
+                const isRightSide = (idx % 4 === 2);
+
+                if (!seatNum || seatNum <= 0) {
+                    const emptyDiv = document.createElement('div');
+                    emptyDiv.className = `empty-slot flex items-center justify-center py-2.5 px-1 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-[9px] text-slate-400 font-semibold ${isRightSide ? 'ml-4' : ''}`;
+                    emptyDiv.innerHTML = `<span>Livre/Vazio</span>`;
+                    grid.appendChild(emptyDiv);
+                    return;
+                }
+
+                const seatNumStr = seatNum.toString();
                 const isOccupied = !!state.seatsData[seatNumStr];
                 const seatInfo = state.seatsData[seatNumStr];
-
-                const isRightSide = (i % 4 === 3);
 
                 const seatBtn = document.createElement('button');
                 seatBtn.type = 'button';
                 
                 let bgClass = "bg-emerald-500 hover:bg-emerald-600 border-emerald-600 text-white shadow-emerald-200";
-
                 if (isOccupied) {
-                    if (seatInfo.status === 'Pendente') {
-                        bgClass = "occupied bg-amber-400 hover:bg-amber-500 border-amber-600 text-slate-900 shadow-amber-200";
-                    } else {
-                        bgClass = "occupied bg-rose-500 hover:bg-rose-600 border-rose-700 text-white shadow-rose-200";
-                    }
+                    bgClass = seatInfo.status === 'Pendente'
+                        ? "occupied bg-amber-400 hover:bg-amber-500 border-amber-600 text-slate-900 shadow-amber-200"
+                        : "occupied bg-rose-500 hover:bg-rose-600 border-rose-700 text-white shadow-rose-200";
                 }
 
                 seatBtn.className = `seat relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-b-4 font-bold transition shadow-sm ${bgClass} ${isRightSide ? 'ml-4' : ''}`;
-                
                 seatBtn.innerHTML = `
                     <span class="text-[9px] opacity-75 uppercase tracking-tighter leading-none">Poltrona</span>
-                    <span class="text-sm sm:text-base font-black leading-tight mt-0.5">${i < 10 ? '0' + i : i}</span>
-                    ${isOccupied ? `<span class="text-[9px] font-medium truncate w-full max-w-[50px] text-center mt-1 bg-black/20 px-1 rounded">${seatInfo.name.split(' ')[0]}</span>` : ''}
+                    <span class="text-sm sm:text-base font-black leading-tight mt-0.5">${seatNum < 10 ? '0' + seatNum : seatNum}</span>
+                    ${isOccupied ? `<span class="text-[9px] font-medium truncate w-full max-w-[54px] text-center mt-1 bg-black/20 px-1 rounded">${escapeHtml(seatInfo.name.split(' ')[0])}</span>` : ''}
                 `;
 
-                seatBtn.addEventListener('click', () => openSeatModal(i));
+                seatBtn.addEventListener('click', () => openSeatModal(seatNum));
                 grid.appendChild(seatBtn);
-            }
+            });
         }
 
+        // LISTA DE PASSAGEIROS (DENTRO DA ABA ADM)
         function renderTable(searchTerm = '') {
             const tbody = document.getElementById('passengersTableBody');
             const emptyMsg = document.getElementById('emptyTableMessage');
@@ -753,28 +1234,23 @@
 
             keys.forEach(seatNum => {
                 const passenger = state.seatsData[seatNum];
-                
                 if (searchTerm) {
                     const term = searchTerm.toLowerCase();
-                    const matchName = passenger.name.toLowerCase().includes(term);
-                    const matchSeat = seatNum.toString().includes(term);
-                    if (!matchName && !matchSeat) return;
+                    if (!passenger.name.toLowerCase().includes(term) && !seatNum.toString().includes(term)) return;
                 }
-
                 count++;
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
 
-                const isPendente = passenger.status === 'Pendente';
-                const statusBadge = isPendente 
+                const statusBadge = passenger.status === 'Pendente'
                     ? `<span class="bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full text-[11px] font-semibold">Pendente</span>`
                     : `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-semibold">Confirmado</span>`;
 
                 tr.innerHTML = `
                     <td class="py-3 px-4 text-center font-bold text-slate-800">
                         <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
-                            ${seatNum < 10 ? '0' + seatNum : seatNum}
+                            ${parseInt(seatNum) < 10 ? '0' + parseInt(seatNum) : seatNum}
                         </span>
                     </td>
                     <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(passenger.name)}</td>
@@ -782,99 +1258,282 @@
                     <td class="py-3 px-4 text-right font-semibold ${passenger.pending > 0 ? 'text-rose-500' : 'text-slate-400'}">${formatCurrency(passenger.pending)}</td>
                     <td class="py-3 px-4 text-center text-slate-600">${formatDate(passenger.date)}</td>
                     <td class="py-3 px-4 text-center">${statusBadge}</td>
-                    <td class="py-3 px-4 text-center no-print">
+                    <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-1.5">
-                            <button onclick="printSingleTicket(${seatNum})" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Imprimir Passagem Individual">
-                                <i class="fa-solid fa-receipt"></i>
-                            </button>
-                            <button onclick="openSeatModal(${seatNum})" class="p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Editar Passagem">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                            </button>
-                            <button onclick="deleteSeat(${seatNum})" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Cancelar/Desmarcar">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                            <button onclick="printSingleTicket(${seatNum})" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Imprimir Passagem"><i class="fa-solid fa-receipt"></i></button>
+                            <button onclick="openSeatModal(${seatNum})" class="p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="deleteSeat(${seatNum})" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Desmarcar"><i class="fa-solid fa-trash-can"></i></button>
                         </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
 
-            if (count === 0) {
-                emptyMsg.classList.remove('hidden');
+            emptyMsg.classList.toggle('hidden', count > 0);
+        }
+
+        function renderAdmClientSeatOptions() {
+            const select = document.getElementById('admClientSeatSelect');
+            if (!select) return;
+            select.innerHTML = '';
+
+            const activeSeats = getActiveSeatNumbers().sort((a, b) => a - b);
+            const freeSeats = activeSeats.filter(num => !state.seatsData[num.toString()]);
+
+            if (freeSeats.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Nenhuma poltrona disponível';
+                select.appendChild(opt);
+                return;
+            }
+
+            freeSeats.forEach(num => {
+                const opt = document.createElement('option');
+                opt.value = num;
+                opt.textContent = `Poltrona ${num < 10 ? '0' + num : num}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderSeatLayoutEditor() {
+            const container = document.getElementById('seatLayoutEditorGrid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const totalRows = Math.ceil(state.seatLayout.length / 4);
+
+            for (let r = 0; r < totalRows; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid grid-cols-4 gap-2 items-center';
+
+                for (let c = 0; c < 4; c++) {
+                    const idx = r * 4 + c;
+                    const val = state.seatLayout[idx];
+                    const isRightSide = (c === 2);
+
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.min = '0';
+                    input.max = '999';
+                    input.dataset.slotIndex = idx;
+                    input.value = (val !== null && val > 0) ? val : '';
+                    input.placeholder = 'Vazio';
+                    input.className = `seat-slot-input w-full text-center font-black text-sm py-2 px-1 rounded-xl border-2 border-slate-300 focus:border-amber-500 focus:bg-amber-50 focus:outline-none ${isRightSide ? 'ml-3' : ''}`;
+                    
+                    rowDiv.appendChild(input);
+                }
+                container.appendChild(rowDiv);
+            }
+        }
+
+        function addSeatRow() {
+            syncEditorInputsToState();
+            const maxNum = Math.max(0, ...getActiveSeatNumbers());
+            state.seatLayout.push(maxNum + 1, maxNum + 2, maxNum + 3, maxNum + 4);
+            renderSeatLayoutEditor();
+        }
+
+        function removeSeatRow() {
+            if (state.seatLayout.length <= 4) {
+                showToast("O ônibus precisa ter pelo menos 1 fileira.", "error");
+                return;
+            }
+            syncEditorInputsToState();
+            state.seatLayout.splice(-4, 4);
+            renderSeatLayoutEditor();
+        }
+
+        function resetDefaultSeatOrder() {
+            state.seatLayout = createDefaultLayout(46);
+            renderSeatLayoutEditor();
+            showToast("Ordem padrão restaurada (clique em Salvar para confirmar).");
+        }
+
+        function syncEditorInputsToState() {
+            const inputs = document.querySelectorAll('.seat-slot-input');
+            const newLayout = [];
+            inputs.forEach(inp => {
+                const v = parseInt(inp.value, 10);
+                newLayout.push(!isNaN(v) && v > 0 ? v : null);
+            });
+            state.seatLayout = newLayout;
+        }
+
+        function saveSeatLayoutEditor() {
+            syncEditorInputsToState();
+            const nums = getActiveSeatNumbers();
+            const uniqueNums = new Set(nums);
+            if (nums.length !== uniqueNums.size) {
+                showToast("Atenção: Existem números de poltronas repetidos! Corrija antes de salvar.", "error");
+                return;
+            }
+            saveData();
+            refreshAllViews();
+            showToast("Posição e numeração das poltronas salvas na planta!");
+        }
+
+        function switchMainTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const btnPlanta = document.getElementById('btnTabPlantaNomes');
+            if (tabId === 'tabPlantaNomes') {
+                btnPlanta.className = "tab-btn flex-1 min-w-[180px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-brand-600 text-white shadow-sm";
             } else {
-                emptyMsg.classList.add('hidden');
+                btnPlanta.className = "tab-btn flex-1 min-w-[180px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100";
+            }
+        }
+
+        function openOrSwitchAdminTab() {
+            if (state.isAdmin) {
+                switchMainTab('tabAdm');
+            } else {
+                document.getElementById('inputAdminPassword').value = '';
+                document.getElementById('adminAuthError').classList.add('hidden');
+                document.getElementById('modalAdminAuth').classList.remove('hidden');
+                document.getElementById('inputAdminPassword').focus();
+            }
+        }
+
+        function switchAdmSubTab(subId) {
+            document.querySelectorAll('.adm-sub-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(subId).classList.remove('hidden');
+
+            document.querySelectorAll('.adm-sub-btn').forEach(btn => {
+                btn.className = "adm-sub-btn bg-white text-slate-700 hover:bg-amber-100 font-bold text-xs px-3.5 py-2 rounded-lg border border-amber-200 transition";
+            });
+
+            const mapBtn = {
+                'admSubMapa': 'btnAdmSubMapa',
+                'admSubLista': 'btnAdmSubLista',
+                'admSubClientes': 'btnAdmSubClientes',
+                'admSubPoltronas': 'btnAdmSubPoltronas',
+                'admSubBanho': 'btnAdmSubBanho',
+                'admSubVisual': 'btnAdmSubVisual'
+            }[subId];
+
+            if (mapBtn) {
+                document.getElementById(mapBtn).className = "adm-sub-btn bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-lg transition shadow-sm";
             }
         }
 
         function setupEventListeners() {
-            // Modais
-            document.getElementById('btnOpenReferenceImg').addEventListener('click', () => {
-                document.getElementById('modalRefImage').classList.remove('hidden');
-            });
-            document.getElementById('btnCloseRefImg').addEventListener('click', () => {
-                document.getElementById('modalRefImage').classList.add('hidden');
-            });
-            document.getElementById('btnCloseRefImg2').addEventListener('click', () => {
-                document.getElementById('modalRefImage').classList.add('hidden');
-            });
+            document.getElementById('btnOpenReferenceImg').addEventListener('click', () => document.getElementById('modalRefImage').classList.remove('hidden'));
+            document.getElementById('btnCloseRefImg').addEventListener('click', () => document.getElementById('modalRefImage').classList.add('hidden'));
+            document.getElementById('btnCloseRefImg2').addEventListener('click', () => document.getElementById('modalRefImage').classList.add('hidden'));
 
-            // Autenticação ADM
-            document.getElementById('btnAdminAccess').addEventListener('click', () => {
-                if (state.isAdmin) {
-                    const configSec = document.getElementById('adminSettingsSection');
-                    configSec.classList.toggle('hidden');
+            document.getElementById('btnAdminAccess').addEventListener('click', openOrSwitchAdminTab);
+            document.getElementById('btnCancelAdminAuth').addEventListener('click', () => document.getElementById('modalAdminAuth').classList.add('hidden'));
+            document.getElementById('btnConfirmAdminAuth').addEventListener('click', handleAdminAuth);
+            document.getElementById('inputAdminPassword').addEventListener('keyup', (e) => { if (e.key === 'Enter') handleAdminAuth(); });
+            document.getElementById('btnLogoutAdmin').addEventListener('click', logoutAdmin);
+
+            document.getElementById('admAddBathImageForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const urlInput = document.getElementById('bathImgUrlInput');
+                const fileInput = document.getElementById('bathImgFileInput');
+                const captionInput = document.getElementById('bathImgCaptionInput');
+
+                const urlVal = urlInput.value.trim();
+                const captionVal = captionInput.value.trim();
+                const file = fileInput.files[0];
+
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(evt) {
+                        addBathImageItem(evt.target.result, captionVal);
+                        urlInput.value = '';
+                        fileInput.value = '';
+                        captionInput.value = '';
+                    };
+                    reader.readAsDataURL(file);
+                } else if (urlVal) {
+                    addBathImageItem(urlVal, captionVal);
+                    urlInput.value = '';
+                    captionInput.value = '';
                 } else {
-                    document.getElementById('inputAdminPassword').value = '';
-                    document.getElementById('adminAuthError').classList.add('hidden');
-                    document.getElementById('modalAdminAuth').classList.remove('hidden');
-                    document.getElementById('inputAdminPassword').focus();
+                    showToast("Informe o link da imagem ou escolha uma foto.", "error");
                 }
             });
 
-            document.getElementById('btnCancelAdminAuth').addEventListener('click', () => {
-                document.getElementById('modalAdminAuth').classList.add('hidden');
-            });
+            document.getElementById('admAddClientForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const seatNum = document.getElementById('admClientSeatSelect').value;
+                const name = document.getElementById('admClientName').value.trim();
+                const paid = parseFloat(document.getElementById('admClientPaid').value) || 0;
+                const pending = parseFloat(document.getElementById('admClientPending').value) || 0;
+                const date = document.getElementById('admClientDate').value;
+                const status = document.getElementById('admClientStatus').value;
 
-            document.getElementById('btnConfirmAdminAuth').addEventListener('click', handleAdminAuth);
-            document.getElementById('inputAdminPassword').addEventListener('keyup', (e) => {
-                if (e.key === 'Enter') handleAdminAuth();
-            });
+                if (!seatNum || !name) {
+                    showToast("Selecione uma poltrona e informe o nome do cliente.", "error");
+                    return;
+                }
 
-            document.getElementById('btnLogoutAdmin').addEventListener('click', logoutAdmin);
-
-            // Ações de Configuração Visual / Capa ADM
-            document.getElementById('selectHeaderColor').addEventListener('change', (e) => {
-                state.headerColor = e.target.value;
-                applyHeaderCustomizations();
+                state.seatsData[seatNum.toString()] = { name, paid, pending, date, status };
                 saveData();
-                showToast("Cor do cabeçalho alterada!");
+                refreshAllViews();
+
+                document.getElementById('admClientName').value = '';
+                document.getElementById('admClientPaid').value = '';
+                document.getElementById('admClientPending').value = '';
+                showToast(`Cliente ${name} adicionado na poltrona ${seatNum}!`);
             });
 
-            document.getElementById('selectHeaderIcon').addEventListener('change', (e) => {
-                state.headerIcon = e.target.value;
-                applyHeaderCustomizations();
-                saveData();
-                showToast("Ícone alterado!");
+            document.getElementById('inputLogoFileUpload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    state.coverPhotoUrl = evt.target.result;
+                    document.getElementById('inputCoverPhotoUrl').value = '';
+                    applyHeaderCustomizations();
+                    saveData();
+                    showToast("Logo carregada no cabeçalho!");
+                };
+                reader.readAsDataURL(file);
             });
 
             document.getElementById('btnSaveCoverPhoto').addEventListener('click', () => {
-                const url = document.getElementById('inputCoverPhotoUrl').value.trim();
-                state.coverPhotoUrl = url;
+                state.coverPhotoUrl = document.getElementById('inputCoverPhotoUrl').value.trim();
                 applyHeaderCustomizations();
                 saveData();
-                showToast("Foto de Capa/Logo atualizada!");
+                showToast("Logo do cabeçalho atualizada!");
+            });
+
+            document.getElementById('btnRemoveLogo').addEventListener('click', () => {
+                state.coverPhotoUrl = '';
+                document.getElementById('inputCoverPhotoUrl').value = '';
+                document.getElementById('inputLogoFileUpload').value = '';
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Logo removida.");
+            });
+
+            document.getElementById('btnSaveTitle').addEventListener('click', () => {
+                const title = document.getElementById('inputTripTitle').value.trim();
+                if (!title) return;
+                state.title = title;
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Nome da excursão atualizado!");
             });
 
             document.getElementById('btnSaveDestination').addEventListener('click', () => {
                 const dest = document.getElementById('inputTripDestination').value.trim();
-                if (!dest) {
-                    showToast("Por favor, informe um destino válido.", "error");
-                    return;
-                }
+                if (!dest) return;
                 state.destination = dest;
-                document.getElementById('headerDestinationDisplay').textContent = dest;
+                applyHeaderCustomizations();
                 saveData();
-                showToast("Destino da viagem atualizado!");
+                showToast("Destino atualizado!");
+            });
+
+            document.getElementById('selectHeaderColor').addEventListener('change', (e) => {
+                state.headerColor = e.target.value;
+                applyHeaderCustomizations();
+                saveData();
+                showToast("Cor alterada!");
             });
 
             document.getElementById('btnSaveImgUrl').addEventListener('click', () => {
@@ -883,43 +1542,21 @@
                 state.referenceImgUrl = url;
                 document.getElementById('imgRefDisplay').src = url;
                 saveData();
-                showToast("URL da planta de referência atualizada!");
+                showToast("Imagem de referência atualizada!");
             });
 
-            document.getElementById('btnSaveTotalSeats').addEventListener('click', () => {
-                const total = parseInt(document.getElementById('inputTotalSeats').value, 10);
-                if (isNaN(total) || total < 1) {
-                    showToast("Por favor, informe um número válido de poltronas.", "error");
-                    return;
-                }
-                state.totalSeats = total;
-                saveData();
-                renderStats();
-                renderBusGrid();
-                showToast(`Quantidade de poltronas alterada para ${total}!`);
-            });
-
-            // Form da Poltrona
             document.getElementById('btnCloseSeatModal').addEventListener('click', closeSeatModal);
             document.getElementById('btnCancelSeatModal').addEventListener('click', closeSeatModal);
             document.getElementById('seatForm').addEventListener('submit', handleSaveSeat);
             document.getElementById('btnDeleteSeatReservation').addEventListener('click', () => {
-                const num = document.getElementById('formSeatNumber').value;
-                deleteSeat(num);
+                deleteSeat(document.getElementById('formSeatNumber').value);
                 closeSeatModal();
             });
-
             document.getElementById('btnModalPrintTicket').addEventListener('click', () => {
-                const num = document.getElementById('formSeatNumber').value;
-                printSingleTicket(num);
+                printSingleTicket(document.getElementById('formSeatNumber').value);
             });
 
-            // Pesquisa
-            document.getElementById('searchInput').addEventListener('input', (e) => {
-                renderTable(e.target.value);
-            });
-
-            // Impressão Geral
+            document.getElementById('searchInput').addEventListener('input', (e) => renderTable(e.target.value));
             document.getElementById('btnPrintReport').addEventListener('click', printFullReport);
         }
 
@@ -929,9 +1566,9 @@
                 state.isAdmin = true;
                 document.getElementById('modalAdminAuth').classList.add('hidden');
                 document.getElementById('adminModeBanner').classList.remove('hidden');
-                document.getElementById('adminSettingsSection').classList.remove('hidden');
-                document.getElementById('adminBtnText').textContent = 'Painel ADM (Ativo)';
-                showToast("Acesso administrativo liberado!");
+                document.getElementById('adminBtnText').textContent = 'ADM Ativo';
+                switchMainTab('tabAdm');
+                showToast("Painel ADM liberado!");
             } else {
                 document.getElementById('adminAuthError').classList.remove('hidden');
             }
@@ -940,8 +1577,8 @@
         function logoutAdmin() {
             state.isAdmin = false;
             document.getElementById('adminModeBanner').classList.add('hidden');
-            document.getElementById('adminSettingsSection').classList.add('hidden');
             document.getElementById('adminBtnText').textContent = 'Painel ADM';
+            switchMainTab('tabPlantaNomes');
             showToast("Você saiu do modo ADM.");
         }
 
@@ -990,25 +1627,13 @@
             const date = document.getElementById('formPaymentDate').value;
             const status = document.getElementById('formStatus').value;
 
-            if (!name) {
-                showToast("Insira o nome do passageiro.", "error");
-                return;
-            }
+            if (!name) return;
 
-            state.seatsData[seatNum.toString()] = {
-                name: name,
-                paid: paid,
-                pending: pending,
-                date: date,
-                status: status
-            };
-
+            state.seatsData[seatNum.toString()] = { name, paid, pending, date, status };
             saveData();
-            renderStats();
-            renderBusGrid();
-            renderTable();
+            refreshAllViews();
             closeSeatModal();
-            showToast(`Poltrona ${seatNum} atualizada com sucesso!`);
+            showToast(`Poltrona ${seatNum} salva!`);
         }
 
         function deleteSeat(seatNum) {
@@ -1017,24 +1642,17 @@
                 const passName = state.seatsData[seatStr].name;
                 delete state.seatsData[seatStr];
                 saveData();
-                renderStats();
-                renderBusGrid();
-                renderTable();
-                showToast(`Reserva da poltrona ${seatNum} (${passName}) foi removida.`);
+                refreshAllViews();
+                showToast(`Reserva da poltrona ${seatNum} (${passName}) removida.`);
             }
         }
 
-        // ================= FUNÇÕES DE IMPRESSÃO =================
-
-        // 1. Imprimir Comprovante / Passagem Individual com Foto de Capa no Topo
+        // IMPRESSÕES
         function printSingleTicket(seatNum) {
             const passenger = state.seatsData[seatNum.toString()];
-            if (!passenger) {
-                showToast("Poltrona sem reserva!", "error");
-                return;
-            }
+            if (!passenger) return;
 
-            // Foto de Capa no topo do Ticket
+            document.getElementById('ptHeaderTitle').textContent = `==== ${state.title} ====`;
             const ptCoverContainer = document.getElementById('ptCoverPhotoContainer');
             const ptCoverImg = document.getElementById('ptCoverPhotoImg');
 
@@ -1045,34 +1663,29 @@
                 ptCoverContainer.classList.add('hidden');
             }
 
-            // Preenche dados da passagem
-            document.getElementById('ptDestination').textContent = state.destination || 'Não informado';
+            document.getElementById('ptDestination').textContent = state.destination;
             document.getElementById('ptPassengerName').textContent = passenger.name;
-            document.getElementById('ptSeatNum').textContent = seatNum < 10 ? '0' + seatNum : seatNum;
+            document.getElementById('ptSeatNum').textContent = parseInt(seatNum) < 10 ? '0' + parseInt(seatNum) : seatNum;
             document.getElementById('ptPaid').textContent = formatCurrency(passenger.paid);
             document.getElementById('ptPending').textContent = formatCurrency(passenger.pending);
             document.getElementById('ptDate').textContent = formatDate(passenger.date);
             document.getElementById('ptStatus').textContent = passenger.status;
             document.getElementById('ptEmitDate').textContent = 'Emitido em: ' + new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR');
 
-            // Ajusta classes para impressão
-            document.body.classList.remove('printing-report');
-            document.body.classList.add('printing-ticket');
-
+            document.body.className = 'printing-ticket';
             window.print();
         }
 
-        // 2. Imprimir Relatório Geral
         function printFullReport() {
-            document.getElementById('prDestination').textContent = state.destination || 'Não informado';
+            document.getElementById('prTitle').textContent = state.title;
+            document.getElementById('prDestination').textContent = state.destination;
             document.getElementById('printReportDate').textContent = new Date().toLocaleDateString('pt-BR') + ' às ' + new Date().toLocaleTimeString('pt-BR');
 
             const tbody = document.getElementById('printReportTableBody');
             tbody.innerHTML = '';
 
             const keys = Object.keys(state.seatsData).sort((a, b) => parseInt(a) - parseInt(b));
-            let totalPaid = 0;
-            let totalPending = 0;
+            let totalPaid = 0, totalPending = 0;
 
             keys.forEach(seatNum => {
                 const p = state.seatsData[seatNum];
@@ -1081,7 +1694,7 @@
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="py-1.5 px-2 text-center font-bold">${seatNum < 10 ? '0' + seatNum : seatNum}</td>
+                    <td class="py-1.5 px-2 text-center font-bold">${parseInt(seatNum) < 10 ? '0' + parseInt(seatNum) : seatNum}</td>
                     <td class="py-1.5 px-2">${escapeHtml(p.name)}</td>
                     <td class="py-1.5 px-2 text-right">${formatCurrency(p.paid)}</td>
                     <td class="py-1.5 px-2 text-right">${formatCurrency(p.pending)}</td>
@@ -1091,51 +1704,60 @@
                 tbody.appendChild(tr);
             });
 
-            document.getElementById('prTotalSold').textContent = `Total de Poltronas Vendidas: ${keys.length} / ${state.totalSeats}`;
-            document.getElementById('prTotalPaid').textContent = `Total Arrecadado: ${formatCurrency(totalPaid)}`;
-            document.getElementById('prTotalPending').textContent = `Total a Receber: ${formatCurrency(totalPending)}`;
+            document.getElementById('prTotalSold').textContent = `Vendidas: ${keys.length} / ${getActiveSeatNumbers().length}`;
+            document.getElementById('prTotalPaid').textContent = `Arrecadado: ${formatCurrency(totalPaid)}`;
+            document.getElementById('prTotalPending').textContent = `A Receber: ${formatCurrency(totalPending)}`;
 
-            document.body.classList.remove('printing-ticket');
-            document.body.classList.add('printing-report');
-
+            document.body.className = 'printing-report';
             window.print();
         }
 
-        // Auxiliary Formatters
+        function printNamedMap() {
+            document.getElementById('pmTitle').textContent = state.title;
+            document.getElementById('pmDest').textContent = state.destination;
+            const grid = document.getElementById('printNamedMapGrid');
+            grid.innerHTML = '';
+
+            state.seatLayout.forEach((seatNum, idx) => {
+                const isRightSide = (idx % 4 === 2);
+                const cell = document.createElement('div');
+                if (!seatNum || seatNum <= 0) {
+                    cell.className = `border border-dashed border-gray-300 p-2 text-center text-gray-400 ${isRightSide ? 'ml-4' : ''}`;
+                    cell.textContent = 'Vazio';
+                } else {
+                    const info = state.seatsData[seatNum.toString()];
+                    cell.className = `border border-black p-2 ${isRightSide ? 'ml-4' : ''}`;
+                    cell.innerHTML = `
+                        <div class="font-bold border-b border-gray-400 pb-0.5 mb-1">Poltrona ${seatNum < 10 ? '0' + seatNum : seatNum}</div>
+                        <div class="font-semibold">${info ? escapeHtml(info.name) : '--- LIVRE ---'}</div>
+                    `;
+                }
+                grid.appendChild(cell);
+            });
+
+            document.body.className = 'printing-map';
+            window.print();
+        }
+
         function formatCurrency(value) {
             return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
         }
-
         function formatDate(dateStr) {
             if (!dateStr) return '-';
             const parts = dateStr.split('-');
-            if (parts.length === 3) {
-                return `${parts[2]}/${parts[1]}/${parts[0]}`;
-            }
-            return dateStr;
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
         }
-
         function escapeHtml(str) {
-            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
-
         function showToast(message, type = "success") {
             const toast = document.getElementById('modalToast');
-            const msgEl = document.getElementById('toastMsg');
-            const iconEl = document.getElementById('toastIcon');
-
-            msgEl.textContent = message;
-
-            if (type === "error") {
-                iconEl.className = "fa-solid fa-circle-exclamation text-rose-400 text-base";
-            } else {
-                iconEl.className = "fa-solid fa-circle-check text-emerald-400 text-base";
-            }
-
+            document.getElementById('toastMsg').textContent = message;
+            document.getElementById('toastIcon').className = type === "error"
+                ? "fa-solid fa-circle-exclamation text-rose-400 text-base"
+                : "fa-solid fa-circle-check text-emerald-400 text-base";
             toast.classList.remove('hidden');
-            setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3000);
+            setTimeout(() => toast.classList.add('hidden'), 3000);
         }
     </script>
 </body>
